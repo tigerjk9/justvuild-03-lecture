@@ -253,6 +253,7 @@ h1.hero-title {
   border: 1px solid var(--rule); background: var(--surface-2); color: var(--ink-2);
 }
 .qr-actions button:hover { background: var(--lav-soft); color: var(--key); border-color: var(--key); }
+.qr-msg { margin-top: 8px; font-size: 12.5px; line-height: 1.5; color: var(--ink-2); }
 
 .qr-setup { margin-top: 12px; }
 .qr-setup summary {
@@ -475,9 +476,9 @@ section.band.alt .tabs { background: var(--surface-2); }
   background: rgba(14,10,22,.93);
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
-.lb[open], .lb.is-open { display: grid; grid-template-rows: auto 1fr auto; }
-.lb-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #fff; }
-.lb-count { font-size: 14px; font-weight: 800; letter-spacing: .02em; }
+.lb[open], .lb.is-open { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
+.lb-top { display: flex; align-items: center; gap: 12px; padding: 12px 16px; color: #fff; min-width: 0; }
+.lb-count { flex: none; font-size: 14px; font-weight: 800; letter-spacing: .02em; }
 .lb-title {
   font-size: 14px; color: rgba(255,255,255,.72); font-weight: 600;
   overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; min-width: 0;
@@ -489,7 +490,7 @@ section.band.alt .tabs { background: var(--surface-2); }
 .lb-close:hover { background: rgba(255,255,255,.26); }
 .lb-stage {
   position: relative; display: flex; align-items: center; justify-content: center;
-  padding: 0 8px; min-height: 0;
+  padding: 0 64px; min-height: 0; min-width: 0;
 }
 .lb-stage img {
   max-width: 100%; max-height: 100%; width: auto; height: auto;
@@ -514,7 +515,14 @@ section.band.alt .tabs { background: var(--surface-2); }
   background: rgba(255,255,255,.14); color: #fff; border: 0;
 }
 .lb-foot a:hover, .lb-foot button:hover { background: rgba(255,255,255,.28); }
-@media (max-width: 620px) { .lb-nav { width: 40px; height: 40px; } }
+/* 폰: 화살표가 슬라이드 가장자리를 가리지 않도록 무대 아래쪽 빈 곳으로 내린다 */
+@media (max-width: 620px) {
+  .lb-top { padding: 10px 12px; gap: 10px; }
+  .lb-stage { padding: 0 8px; }
+  .lb-nav { width: 44px; height: 44px; top: auto; bottom: 10px; transform: none; }
+  .lb-foot { gap: 8px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
+  .lb-foot a, .lb-foot button { padding: 9px 12px; font-size: 13px; }
+}
 
 /* QR 전체화면 (프로젝터용) */
 .qr-full {
@@ -639,7 +647,7 @@ footer.foot .fine {
   @page { size: A4; margin: 14mm; }
   html { scroll-padding-top: 0; }
   body { background: #fff; color: #000; font-size: 10.5pt; line-height: 1.6; }
-  .topbar, .tabs, .qr-actions, .qr-setup, .lb, .qr-full, .print-btn, .skip { display: none !important; }
+  .topbar, .tabs, .qr-actions, .qr-msg, .qr-setup, .lb, .qr-full, .print-btn, .skip { display: none !important; }
   .hero { background: #fff !important; border-bottom: 1px solid #ccc; padding: 0 0 12mm; }
   section.band { padding: 8mm 0; break-inside: auto; }
   section.band.alt { background: #fff; border: 0; }
@@ -712,6 +720,7 @@ footer.foot .fine {
         <button type="button" id="qrCopy">주소 복사</button>
         <button type="button" data-qr-open>크게 보기</button>
       </div>
+      <p class="qr-msg" id="qrMsg" role="status" hidden></p>
       <details class="qr-setup">
         <summary>배포 주소 직접 넣기</summary>
         <input type="url" id="qrInput" placeholder="https://example.github.io/lecture/"
@@ -1516,7 +1525,8 @@ claude --version</code></pre>
   </div>
   <div class="lb-foot">
     <a id="lbOpen" href="#" target="_blank" rel="noopener">이미지 새 탭에서 열기</a>
-    <a id="lbPdf" href="#">이 파트 PDF 받기</a>
+    <a id="lbPdf" href="#" target="_blank" rel="noopener">PDF에서 이 쪽 열기</a>
+    <a id="lbPdfAll" href="#" download>전체 PDF 받기</a>
   </div>
 </div>
 
@@ -1550,6 +1560,8 @@ claude --version</code></pre>
   var bigBox   = document.getElementById("qrBig");
   var bigUrl   = document.getElementById("qrBigUrl");
   var setupIn  = document.getElementById("qrInput");
+  var qrMsg    = document.getElementById("qrMsg");
+  var shownUrl = "";   /* QR·주소칸에 지금 보이는 주소 — 복사도 이 값을 쓴다 */
 
   function currentUrl() {
     if (CFG.site && CFG.site.url) return CFG.site.url;
@@ -1589,7 +1601,7 @@ claude --version</code></pre>
   }
 
   function renderQr() {
-    var u = currentUrl();
+    var u = shownUrl = currentUrl();
     drawQr(holder, u, 4);
     drawQr(bigBox, u, 8);
     var label = u || "(배포 전)";
@@ -1604,7 +1616,7 @@ claude --version</code></pre>
     setupIn.addEventListener("input", function () {
       var v = setupIn.value.trim();
       try { v ? localStorage.setItem(LS_KEY, v) : localStorage.removeItem(LS_KEY); } catch (e) {}
-      var u = v || currentUrl();
+      var u = shownUrl = v || currentUrl();
       drawQr(holder, u, 4);
       drawQr(bigBox, u, 8);
       if (urlBox) urlBox.textContent = u || "(배포 전)";
@@ -1615,28 +1627,90 @@ claude --version</code></pre>
   var copyBtn = document.getElementById("qrCopy");
   if (copyBtn) {
     copyBtn.addEventListener("click", function () {
-      var u = currentUrl();
+      var u = shownUrl;
       if (!u) return;
       var done = function () {
-        var old = copyBtn.textContent;
+        if (qrMsg) qrMsg.hidden = true;
         copyBtn.textContent = "복사됨 ✓";
-        setTimeout(function () { copyBtn.textContent = old; }, 1600);
+        setTimeout(function () { copyBtn.textContent = "주소 복사"; }, 1600);
+      };
+      /* 복사가 막히면(권한 거부·오래된 브라우저) 주소를 선택해 두고 직접 복사하도록 알린다 */
+      var fail = function () {
+        if (qrMsg) {
+          qrMsg.textContent = "자동 복사가 막혔습니다. 위 주소가 선택되어 있으니 길게 누르거나 Ctrl+C로 복사해 주세요.";
+          qrMsg.hidden = false;
+        }
+        if (urlBox) {
+          var r = document.createRange(); r.selectNodeContents(urlBox);
+          var sel = window.getSelection(); sel.removeAllRanges(); sel.addRange(r);
+        }
+      };
+      var legacy = function () {
+        var ta = document.createElement("textarea"), ok = false;
+        ta.value = u; ta.setAttribute("readonly", "");
+        ta.style.position = "fixed"; ta.style.opacity = "0";
+        document.body.appendChild(ta); ta.select();
+        try { ok = document.execCommand("copy"); } catch (e) {}
+        document.body.removeChild(ta);
+        copyBtn.focus();
+        ok ? done() : fail();
       };
       if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(u).then(done, function () {});
+        navigator.clipboard.writeText(u).then(done, legacy);
       } else {
-        var ta = document.createElement("textarea");
-        ta.value = u; document.body.appendChild(ta); ta.select();
-        try { document.execCommand("copy"); done(); } catch (e) {}
-        document.body.removeChild(ta);
+        legacy();
       }
     });
   }
 
+  /* --------------------------------------------------------
+     대화상자 공통 — 열리면 배경을 inert로 막고 포커스를 안으로,
+     닫히면 연 자리로 포커스를 돌려준다. Tab은 안에서만 돈다.
+     -------------------------------------------------------- */
+
+  function modalOpen(dlg, first) {
+    var back = document.activeElement;
+    Array.prototype.forEach.call(document.body.children, function (c) {
+      if (c !== dlg && c.tagName !== "SCRIPT") c.setAttribute("inert", "");
+    });
+    document.body.style.overflow = "hidden";
+    first.focus();
+    return back;
+  }
+
+  function modalClose(back) {
+    Array.prototype.forEach.call(document.querySelectorAll("body > [inert]"), function (c) {
+      c.removeAttribute("inert");
+    });
+    document.body.style.overflow = "";
+    if (back && back !== document.body && back.focus && document.contains(back)) back.focus();
+  }
+
+  function trapTab(e, dlg) {
+    var f = Array.prototype.filter.call(
+      dlg.querySelectorAll("a[href], button:not([disabled]), input, [tabindex]:not([tabindex='-1'])"),
+      function (x) { return x.getClientRects().length > 0; });
+    if (!f.length) return;
+    var i = f.indexOf(document.activeElement);
+    if (e.shiftKey ? i <= 0 : (i < 0 || i === f.length - 1)) {
+      e.preventDefault();
+      f[e.shiftKey ? f.length - 1 : 0].focus();
+    }
+  }
+
   /* QR 전체화면 — 강의장 프로젝터에 띄우는 용도 */
   var qrFull = document.getElementById("qrFull");
-  function openQrFull() { qrFull.classList.add("is-open"); document.body.style.overflow = "hidden"; }
-  function closeQrFull() { qrFull.classList.remove("is-open"); document.body.style.overflow = ""; }
+  var qrBack = null;
+  function openQrFull() {
+    if (qrFull.classList.contains("is-open")) return;
+    qrFull.classList.add("is-open");
+    qrBack = modalOpen(qrFull, document.getElementById("qrFullClose"));
+  }
+  function closeQrFull() {
+    if (!qrFull.classList.contains("is-open")) return;
+    qrFull.classList.remove("is-open");
+    modalClose(qrBack);
+  }
   Array.prototype.forEach.call(document.querySelectorAll("[data-qr-open]"), function (b) {
     b.addEventListener("click", openQrFull);
   });
@@ -1650,6 +1724,22 @@ claude --version</code></pre>
   var tabs = Array.prototype.slice.call(document.querySelectorAll(".tab"));
   var figures = Array.prototype.slice.call(document.querySelectorAll(".thumb"));
   var visible = figures.slice();
+  var partLabel = "";   /* 걸러 보는 중인 파트 이름 — 전체면 빈 값 */
+
+  /* ARIA 탭 패턴: 선택된 탭만 Tab으로 들어오고, 탭끼리는 ←→ Home End로 옮긴다 */
+  document.getElementById("grid").setAttribute("role", "tabpanel");
+  tabs.forEach(function (t, i) {
+    t.setAttribute("role", "tab");
+    t.setAttribute("aria-controls", "grid");
+    t.addEventListener("keydown", function (e) {
+      var j = { ArrowRight: i + 1, ArrowLeft: i - 1, Home: 0, End: tabs.length - 1 }[e.key];
+      if (j === undefined) return;
+      e.preventDefault();
+      j = (j + tabs.length) % tabs.length;
+      applyFilter(tabs[j].dataset.part);
+      tabs[j].focus();
+    });
+  });
 
   function applyFilter(part) {
     visible = [];
@@ -1659,9 +1749,13 @@ claude --version</code></pre>
       if (hit) visible.push(f);
     });
     tabs.forEach(function (t) {
-      t.setAttribute("aria-selected", String(t.dataset.part === part));
+      var on = t.dataset.part === part;
+      t.setAttribute("aria-selected", String(on));
+      t.tabIndex = on ? 0 : -1;
+      if (on) partLabel = part === "all" ? "" : t.textContent.trim();
     });
   }
+  applyFilter("all");
 
   tabs.forEach(function (t) {
     t.addEventListener("click", function () { applyFilter(t.dataset.part); });
@@ -1684,8 +1778,18 @@ claude --version</code></pre>
   var lbNext  = document.getElementById("lbNext");
   var lbOpen  = document.getElementById("lbOpen");
   var lbPdf   = document.getElementById("lbPdf");
+  var lbPdfAll = document.getElementById("lbPdfAll");
+  var lbClose = document.getElementById("lbClose");
   var lastFocus = null;
+  var prevHash = "";
   var cursor = 0;
+  var SLIDE_HASH = /^#s(\d+)$/;
+
+  /* 주소 끝을 #s12처럼 바꿔 두면 그 장을 공유하거나 새로고침해도 같은 자리가 열린다.
+     replaceState라 방문 기록은 쌓이지 않는다. */
+  function setHash(h) {
+    try { history.replaceState(history.state, "", location.pathname + location.search + h); } catch (e) {}
+  }
 
   function show(i) {
     if (i < 0 || i >= visible.length) return;
@@ -1695,28 +1799,54 @@ claude --version</code></pre>
     var s = SLIDES[idx];
     lbImg.src = s.full;
     lbImg.alt = "슬라이드 " + s.n + (s.title ? " — " + s.title : "");
-    lbCount.textContent = s.n + " / " + SLIDES.length;
+    /* 파트를 걸러 보는 중이면 그 파트 안에서 몇 번째인지도 함께 보여 준다 */
+    lbCount.textContent = partLabel
+      ? s.n + " · " + partLabel + " " + (i + 1) + "/" + visible.length
+      : s.n + " / " + SLIDES.length;
     lbTitle.textContent = s.title || "";
     lbOpen.href = s.full;
+    var fo = document.activeElement;
     lbPrev.disabled = i === 0;
     lbNext.disabled = i === visible.length - 1;
-    if (s.pdf) { lbPdf.href = s.pdf; lbPdf.style.display = ""; lbPdf.download = ""; }
-    else { lbPdf.style.display = "none"; }
+    /* 누르던 화살표가 끝에서 비활성되면 포커스가 사라지지 않게 반대쪽으로 옮긴다 */
+    if (fo && fo.disabled) {
+      var other = fo === lbNext ? lbPrev : lbNext;
+      (other.disabled ? lbClose : other).focus();
+    }
+    /* 슬라이드 N은 교안 PDF의 N쪽과 같다 */
+    if (s.pdf) {
+      lbPdf.href = s.pdf + "#page=" + s.n; lbPdf.textContent = "PDF " + s.n + "쪽 열기";
+      lbPdfAll.href = s.pdf; lbPdf.style.display = lbPdfAll.style.display = "";
+    } else { lbPdf.style.display = lbPdfAll.style.display = "none"; }
+    if (lb.classList.contains("is-open")) setHash("#s" + s.n);
   }
 
   function openLb(i) {
-    lastFocus = document.activeElement;
+    if (!SLIDE_HASH.test(location.hash)) prevHash = location.hash;
     lb.classList.add("is-open");
-    document.body.style.overflow = "hidden";
+    lastFocus = modalOpen(lb, lbClose);
     show(i);
-    document.getElementById("lbClose").focus();
   }
 
   function closeLb() {
+    if (!lb.classList.contains("is-open")) return;
     lb.classList.remove("is-open");
-    document.body.style.overflow = "";
     lbImg.removeAttribute("src");
-    if (lastFocus) lastFocus.focus();
+    if (SLIDE_HASH.test(location.hash)) setHash(prevHash);
+    /* #s12 주소로 바로 들어온 경우엔 돌아갈 썸네일이 없으니 지금 장의 썸네일로 */
+    if (!lastFocus || lastFocus === document.body) lastFocus = visible[cursor];
+    modalClose(lastFocus);
+  }
+
+  /* 주소의 #s12 → 그 장을 연다. 다른 파트에 숨어 있으면 전체 보기로 돌린다. */
+  function openFromHash() {
+    var m = SLIDE_HASH.exec(location.hash);
+    if (!m) { closeLb(); return; }
+    var fig = figures.filter(function (f) { return parseInt(f.dataset.index, 10) === m[1] - 1; })[0];
+    if (!fig) return;
+    if (visible.indexOf(fig) < 0) applyFilter("all");
+    if (lb.classList.contains("is-open")) show(visible.indexOf(fig));
+    else openLb(visible.indexOf(fig));
   }
 
   figures.forEach(function (f) {
@@ -1727,7 +1857,7 @@ claude --version</code></pre>
     });
   });
 
-  document.getElementById("lbClose").addEventListener("click", closeLb);
+  lbClose.addEventListener("click", closeLb);
   lbPrev.addEventListener("click", function () { show(cursor - 1); });
   lbNext.addEventListener("click", function () { show(cursor + 1); });
   document.getElementById("lbStage").addEventListener("click", function (e) {
@@ -1749,12 +1879,15 @@ claude --version</code></pre>
   document.addEventListener("keydown", function (e) {
     if (qrFull.classList.contains("is-open")) {
       if (e.key === "Escape") closeQrFull();
+      else if (e.key === "Tab") trapTab(e, qrFull);
       return;
     }
     if (lb.classList.contains("is-open")) {
       if (e.key === "Escape") closeLb();
-      else if (e.key === "ArrowRight" || e.key === " ") { e.preventDefault(); show(cursor + 1); }
-      else if (e.key === "ArrowLeft") { e.preventDefault(); show(cursor - 1); }
+      else if (e.key === "Tab") trapTab(e, lb);
+      /* 발표용 리모컨(클리커)은 대부분 PageDown / PageUp을 보낸다 */
+      else if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); show(cursor + 1); }
+      else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(cursor - 1); }
       else if (e.key === "Home") { e.preventDefault(); show(0); }
       else if (e.key === "End") { e.preventDefault(); show(visible.length - 1); }
       return;
@@ -1763,6 +1896,9 @@ claude --version</code></pre>
     if (t === "INPUT" || t === "TEXTAREA") return;
     if (e.key === "q" || e.key === "Q" || e.key === "ㅂ") openQrFull();
   });
+
+  openFromHash();
+  window.addEventListener("hashchange", openFromHash);
 
   var printBtn = document.getElementById("printBtn");
   if (printBtn) printBtn.addEventListener("click", function () { window.print(); });
