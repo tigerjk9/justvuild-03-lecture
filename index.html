@@ -3,23 +3,36 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>클로드코드와 깃허브로 반복작업을 워크플로우화하고 웹앱으로 확장하기 도구는 바뀌어도, 적어 둔 루틴은 남습니다 — JUST VUILD 2026 사전연수 3회차 · 닷커넥터 김진관</title>
+<title>클로드코드와 깃허브로 반복작업을 워크플로우화하고 웹앱으로 확장하기 · 도구는 바뀌어도, 적어 둔 루틴은 남습니다 — JUST VUILD 2026 사전연수 3회차 · 닷커넥터 김진관</title>
 <meta name="description" content="JUST VUILD 2026 사전연수 3회차 · 클로드코드와 깃허브로 반복작업을 워크플로우화하고 웹앱으로 확장하기">
 <meta name="theme-color" content="#6256A2">
 <meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://tigerjk9.github.io/justvuild-03-lecture/">
+<!-- 공유 미리보기: 카카오톡·페이스북은 상대 주소와 webp 그림을 잘 못 읽는다 — 절대 주소의 jpg(슬라이드 1장)를 쓴다 -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="클로드코드와 깃허브로 반복작업을 워크플로우화하고 웹앱으로 확장하기 도구는 바뀌어도, 적어 둔 루틴은 남습니다 — JUST VUILD 2026 사전연수 3회차 · 닷커넥터 김진관">
+<meta property="og:url" content="https://tigerjk9.github.io/justvuild-03-lecture/">
+<meta property="og:site_name" content="JUST VUILD 2026 사전연수">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="클로드코드와 깃허브로 반복작업을 워크플로우화하고 웹앱으로 확장하기 | JUST VUILD 3회차">
 <meta property="og:description" content="JUST VUILD 2026 사전연수 3회차 · 클로드코드와 깃허브로 반복작업을 워크플로우화하고 웹앱으로 확장하기">
-<meta property="og:image" content="assets/slides/s1.webp">
+<meta property="og:image" content="https://tigerjk9.github.io/justvuild-03-lecture/assets/og-cover.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="675">
+<meta property="og:image:alt" content="슬라이드 1 — 클로드코드와 깃허브로 반복작업을 워크플로우화하고 웹앱으로 확장하기">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%236256A2'/%3E%3Crect x='13' y='17' width='38' height='24' rx='3' fill='%23fff'/%3E%3Crect x='19' y='46' width='26' height='4' rx='2' fill='%23fff' opacity='.7'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script>
+/* 고른 테마(밝게/어둡게)를 그리기 전에 붙여 깜빡임을 막는다 */
+try { var t = localStorage.getItem("lecture-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
 <style>
 /* ============================================================
    강의 자료 공유 페이지 — 발표자는 프로젝터로, 참석자는 QR로.
-   색상 토큰은 강의 덱(assets/css/deck.css)에서 그대로 가져온다.
-   한 파일이 어느 강의에나 쓰이도록, 내용은 전부 lecture.config.json이 정한다.
+   색상 토큰은 강의 슬라이드 덱의 색을 그대로 옮겨 왔다.
+   CSS·JS가 모두 이 파일 안에 있고, 빌드 도구 없이 그대로 배포된다.
    ============================================================ */
 
 :root {
@@ -194,18 +207,49 @@ main:focus { outline: none; }   /* 건너뛰기 링크로 온 main(tabindex=-1)�
   padding: 7px 11px; border-radius: 9px; white-space: nowrap;
 }
 .topbar-nav a:hover { background: var(--surface-2); color: var(--ink); }
-@media (max-width: 720px) { .topbar-nav a.opt { display: none; } }
+.topbar-tools { display: flex; align-items: center; gap: 8px; flex: none; }
+
+.theme-btn {
+  width: 38px; height: 38px; display: grid; place-items: center; cursor: pointer;
+  border-radius: 10px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2);
+}
+.theme-btn:hover { color: var(--ink); border-color: var(--key); }
+.theme-btn svg { width: 18px; height: 18px; fill: currentColor; }
+.theme-btn .i-sun, .theme-btn[data-mode="dark"] .i-moon { display: none; }
+.theme-btn[data-mode="dark"] .i-sun { display: block; }
+
+/* 좁은 화면: 제목·도구가 윗줄, 메뉴 다섯 개가 아랫줄을 고르게 나눠 쓴다.
+   예전에는 720px 아래에서 '오늘의 여정·슬라이드·자료 받기'가 아예 숨었다. */
+@media (max-width: 860px) {
+  :root { --topbar-h: 101px; }
+  .topbar .wrap { flex-wrap: wrap; height: auto; column-gap: 10px; row-gap: 0; }
+  .topbar-title { line-height: 52px; }
+  .topbar-tools { margin-left: auto; }
+  .topbar-nav {
+    order: 3; flex: 1 0 100%; margin: 0 calc(var(--gutter) * -1); padding: 0 calc(var(--gutter) - 8px);
+    gap: 2px; border-top: 1px solid var(--rule);
+  }
+  /* 링크 안을 flex로 두면 '사전 ' 끝의 빈칸이 잘린다 — 줄 높이로 가운데를 맞춘다 */
+  .topbar-nav a {
+    flex: 1 1 0; min-width: 0; padding: 0 4px; border-radius: 0;
+    display: block; line-height: 48px; text-align: center;
+  }
+}
+/* 폰: 메뉴 이름 앞뒤 말을 눈에서만 숨긴다(사전 준비 → 준비). 화면낭독기는 전체 이름을 읽는다. */
+@media (max-width: 480px) {
+  .nav-long {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+}
 
 .qr-btn {
   display: inline-flex; align-items: center; gap: 7px;
-  background: var(--key); color: #fff; border: 0; cursor: pointer;
+  background: var(--key); color: var(--on-key); border: 0; cursor: pointer;
   font-family: inherit; font-size: 14px; font-weight: 700;
   padding: 9px 15px; border-radius: 10px; white-space: nowrap;
 }
 .qr-btn:hover { background: var(--key-deep); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .qr-btn { color: #17122A; }
-}
 .qr-btn svg { width: 16px; height: 16px; fill: currentColor; flex: none; }
 
 /* ============================================================
@@ -344,6 +388,14 @@ section.band.alt { background: var(--surface-2); border-block: 1px solid var(--r
   font-size: 15px; font-weight: 800; padding: 9px 16px; border-radius: 12px;
 }
 .hero-reel:hover { background: var(--lav-soft); }
+.hero-jump { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.hero-jump a {
+  display: inline-flex; align-items: center; gap: 7px; text-decoration: none;
+  background: color-mix(in srgb, var(--surface) 82%, transparent); color: var(--ink);
+  border: 1px solid var(--rule); font-size: 14px; font-weight: 700; padding: 8px 14px; border-radius: 99px;
+}
+.hero-jump a:hover { border-color: var(--key); color: var(--key-ink); }
+.hero-jump svg { width: 15px; height: 15px; fill: var(--key-ink); flex: none; }
 section.band.reel { background: #14111C; color: #F2EFF6; border-bottom: 1px solid #2A2438; }
 .reel-grid { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: clamp(24px, 5vw, 64px); align-items: center; }
 .reel-frame video {
@@ -681,26 +733,33 @@ footer.foot .fine {
 </head>
 <body>
 
+<a class="skip" href="#main">본문으로 건너뛰기</a>
 <a class="skip" href="#downloads">자료 받기로 건너뛰기</a>
 
 <header class="topbar">
   <div class="wrap">
     <span class="topbar-title">3회차</span>
     <nav class="topbar-nav" aria-label="바로가기">
-        <a href="#prep">사전 준비</a>
-        <a href="#reel">30초 영상</a>
-        <a href="#journey" class="opt">오늘의 여정</a>
-        <a href="#slides" class="opt">슬라이드</a>
-        <a href="#downloads" class="opt">자료 받기</a>
+        <a href="#prep"><span class="nav-long">사전 </span>준비</a>
+        <a href="#reel"><span class="nav-long">30초 </span>영상</a>
+        <a href="#journey"><span class="nav-long">오늘의 </span>여정</a>
+        <a href="#slides">슬라이드</a>
+        <a href="#downloads">자료<span class="nav-long"> 받기</span></a>
+    </nav>
+    <div class="topbar-tools">
+        <button class="theme-btn" id="themeBtn" type="button" aria-label="어두운 화면으로 바꾸기" hidden>
+          <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14.6A8.5 8.5 0 0 1 9.4 3.3a.6.6 0 0 0-.8-.7A9.5 9.5 0 1 0 21.4 15.4a.6.6 0 0 0-.7-.8z"/></svg>
+          <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1zm0 17a1 1 0 0 1 1 1v1a1 1 0 1 1-2 0v-1a1 1 0 0 1 1-1zM3 11h2a1 1 0 1 1 0 2H3a1 1 0 1 1 0-2zm16 0h2a1 1 0 1 1 0 2h-2a1 1 0 1 1 0-2zM5.6 4.2l1.4 1.4a1 1 0 0 1-1.4 1.4L4.2 5.6a1 1 0 0 1 1.4-1.4zm12.8 12.8 1.4 1.4a1 1 0 0 1-1.4 1.4L17 18.4a1 1 0 0 1 1.4-1.4zM19.8 5.6 18.4 7A1 1 0 0 1 17 5.6l1.4-1.4a1 1 0 0 1 1.4 1.4zM7 18.4l-1.4 1.4a1 1 0 0 1-1.4-1.4L5.6 17A1 1 0 0 1 7 18.4z"/></svg>
+        </button>
         <button class="qr-btn" data-qr-open type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm8-2h3v3h-3v-3zm5 0h3v3h-3v-3zm-5 5h3v3h-3v-3zm5 0h3v3h-3v-3z"/></svg>
           QR 띄우기
         </button>
-    </nav>
+    </div>
   </div>
 </header>
 
-<main>
+<main id="main" tabindex="-1">
 <section class="hero">
   <div class="wrap hero-grid">
     <div>
@@ -714,6 +773,10 @@ footer.foot .fine {
         </div>
       <p class="hero-note">강의 교안 PDF를 내려받거나 교재 웹북을 열고, 82장 슬라이드를 장별로 살펴볼 수 있습니다.</p>
       <div class="hero-ctas"><a class="hero-prep" href="#prep">강의 전 준비 안내 보기 <span aria-hidden="true">↓</span></a><a class="hero-reel" href="#reel"><span aria-hidden="true">▶</span> 30초 영상 보기</a></div>
+      <nav class="hero-jump" aria-label="자료 바로 가기">
+        <a href="#slides"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z"/></svg>슬라이드 82장 보기</a>
+        <a href="#downloads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v9.6l3.3-3.3 1.4 1.4L12 16.4l-5.7-5.7 1.4-1.4 3.3 3.3V3zM4 18h16v2H4v-2z"/></svg>교안 PDF·자료 받기</a>
+      </nav>
     </div>
 
     <aside class="qr-card">
@@ -1904,6 +1967,40 @@ claude --version</code></pre>
 
   var printBtn = document.getElementById("printBtn");
   if (printBtn) printBtn.addEventListener("click", function () { window.print(); });
+
+  /* --------------------------------------------------------
+     밝게 / 어둡게 — 처음엔 기기 설정을 따른다. 버튼으로 바꾸면 그 값을 기억하고,
+     바꾼 결과가 기기 설정과 같아지면 기억을 지워 다시 기기 설정을 따른다.
+     -------------------------------------------------------- */
+  var THEME_KEY = "lecture-theme";
+  var themeBtn = document.getElementById("themeBtn");
+  var darkMq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  var root = document.documentElement;
+  function systemTheme() { return darkMq && darkMq.matches ? "dark" : "light"; }
+  function nowTheme() { return root.dataset.theme || systemTheme(); }
+  function syncThemeBtn() {
+    var dark = nowTheme() === "dark";
+    var label = dark ? "밝은 화면으로 바꾸기" : "어두운 화면으로 바꾸기";
+    themeBtn.dataset.mode = dark ? "dark" : "light";
+    themeBtn.setAttribute("aria-label", label);
+    themeBtn.title = label;
+  }
+  if (themeBtn) {
+    themeBtn.hidden = false;
+    syncThemeBtn();
+    themeBtn.addEventListener("click", function () {
+      var next = nowTheme() === "dark" ? "light" : "dark";
+      if (next === systemTheme()) {
+        delete root.dataset.theme;
+        try { localStorage.removeItem(THEME_KEY); } catch (e) {}
+      } else {
+        root.dataset.theme = next;
+        try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      }
+      syncThemeBtn();
+    });
+    if (darkMq && darkMq.addEventListener) darkMq.addEventListener("change", syncThemeBtn);
+  }
 })();
 </script>
 </body>
