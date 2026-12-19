@@ -32,9 +32,14 @@
   --blue:       #3688C9;
   --highlight:  #F1ED65;
 
+  --magenta-ink: #B72A6D;  /* 밝은 바탕 위 작은 글씨용 마젠타 — #E85297은 4.5:1에 못 미친다 */
+  --on-key:     #FFFFFF;   /* --key 바탕 위 글씨 */
+  --focus:      #4A3E8F;   /* 포커스 링 — 라벤더 히어로 위에서도 3:1을 넘긴다 */
+  --foot-bg:    #231815;
+
   --ink:        #231815;
   --ink-2:      #55504E;
-  --ink-3:      #75706B;
+  --ink-3:      #6A655F;
   --paper:      #FBFAFC;
   --surface:    #FFFFFF;
   --surface-2:  #F4F2F8;
@@ -50,8 +55,12 @@
   --gutter: 20px;
   --maxw: 1140px;
   --radius: 16px;
+  --topbar-h: 58px;
+  color-scheme: light;
 }
 
+/* 다크 — 시스템 설정을 따르되, 상단 바의 전환 버튼으로 고른 값(data-theme)이 이긴다.
+   아래 두 블록은 같은 값이다. 하나를 고치면 다른 하나도 함께 고친다. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --lav:       #3B3359;
@@ -59,6 +68,10 @@
     --key:       #A99BE4;
     --key-deep:  #C9BEF3;
     --key-ink:   #B6A9EC;
+    --magenta-ink: #F07AB4;
+    --on-key:    #17122A;
+    --focus:     #C9BEF3;
+    --foot-bg:   #0C0914;
     --ink:       #F2EFF6;
     --ink-2:     #C6C0D2;
     --ink-3:     #968FA6;
@@ -69,12 +82,35 @@
     --shadow-1: 0 2px 8px rgba(0,0,0,.4);
     --shadow-2: 0 8px 24px rgba(0,0,0,.45);
     --shadow-3: 0 18px 48px rgba(0,0,0,.6);
+    color-scheme: dark;
   }
+}
+:root[data-theme="dark"] {
+  --lav:       #3B3359;
+  --lav-soft:  #251F38;
+  --key:       #A99BE4;
+  --key-deep:  #C9BEF3;
+  --key-ink:   #B6A9EC;
+  --magenta-ink: #F07AB4;
+  --on-key:    #17122A;
+  --focus:     #C9BEF3;
+  --foot-bg:   #0C0914;
+  --ink:       #F2EFF6;
+  --ink-2:     #C6C0D2;
+  --ink-3:     #968FA6;
+  --paper:     #14111C;
+  --surface:   #1D1929;
+  --surface-2: #262034;
+  --rule:      #332C46;
+  --shadow-1: 0 2px 8px rgba(0,0,0,.4);
+  --shadow-2: 0 8px 24px rgba(0,0,0,.45);
+  --shadow-3: 0 18px 48px rgba(0,0,0,.6);
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-html { scroll-behavior: smooth; scroll-padding-top: 76px; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--topbar-h) + 18px); -webkit-text-size-adjust: 100%; }
 
 body {
   font-family: var(--font);
@@ -103,11 +139,17 @@ a { color: var(--key-ink); }
 
 .wrap { width: 100%; max-width: var(--maxw); margin: 0 auto; padding: 0 var(--gutter); }
 
-:where(a, button, input, summary):focus-visible {
-  outline: 3px solid var(--key);
+:where(a, button, input, summary, video, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
   border-radius: 6px;
 }
+/* 영상 띠·푸터·라이트박스는 테마와 상관없이 늘 어둡다 — 링도 늘 밝게 */
+section.band.reel, footer.foot, .lb { --focus: #C9BEF3; }
+main:focus { outline: none; }   /* 건너뛰기 링크로 온 main(tabindex=-1)에는 링을 두지 않는다 */
+
+/* display를 준 버튼(.theme-btn, .lb-tool)도 hidden이면 확실히 숨긴다 — JS가 없거나 기능이 없는 브라우저 */
+[hidden] { display: none !important; }
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -117,10 +159,14 @@ a { color: var(--key-ink); }
 /* 건너뛰기 링크 — 키보드 사용자가 갤러리 85장을 지나치지 않게 */
 .skip {
   position: absolute; left: -9999px; top: 0; z-index: 200;
-  background: var(--key); color: #fff; padding: 10px 18px; border-radius: 0 0 10px 0;
+  background: var(--key); color: var(--on-key); padding: 10px 18px; border-radius: 0 0 10px 0;
   font-weight: 700; text-decoration: none;
 }
 .skip:focus { left: 0; }
+
+/* 새 탭으로 열리는 문장 속 링크 표시(↗) — 화면낭독기에는 sr-only 문구가 대신 읽힌다 */
+/* 앞의 &#8288;(줄 바꿈 금지)가 화살표만 다음 줄로 떨어지는 것을 막는다 */
+.ext { margin-left: 1px; font-size: .78em; }
 
 /* ============================================================
    1. 상단 바
@@ -277,14 +323,14 @@ section.band.alt { background: var(--surface-2); border-block: 1px solid var(--r
 
 .sec-head { margin-bottom: clamp(26px, 3.6vw, 40px); max-width: 60ch; }
 .sec-label {
-  font-size: 13px; font-weight: 800; letter-spacing: .05em; color: var(--magenta);
-  text-transform: uppercase; margin-bottom: 8px;
+  font-size: 13px; font-weight: 800; letter-spacing: .05em; line-height: 1.4; color: var(--magenta-ink);
+  text-transform: uppercase; margin: 0 0 8px;
 }
 .sec-head h2 {
   font-size: clamp(23px, 3.6vw, 33px); font-weight: 800;
   letter-spacing: -.032em; line-height: 1.28; color: var(--ink);
 }
-.sec-head p { margin-top: 12px; color: var(--ink-2); font-size: clamp(14.5px, 1.6vw, 16.5px); }
+.sec-head p:not(.sec-label) { margin-top: 12px; color: var(--ink-2); font-size: clamp(14.5px, 1.6vw, 16.5px); }
 
 /* ============================================================
    3-a. 세로 영상(릴스) — 첫 화면 바로 아래 (CFG.reel)
@@ -304,19 +350,20 @@ section.band.reel { background: #14111C; color: #F2EFF6; border-bottom: 1px soli
   display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; background: #000;
   border-radius: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.12);
 }
-.reel-body .sec-label { color: var(--magenta); }
-.reel-body h2 { font-size: clamp(24px, 3.6vw, 34px); font-weight: 800; letter-spacing: -.03em; line-height: 1.3; color: #FFFFFF; }
-.reel-body p { margin-top: 12px; color: #C6C0D2; font-size: clamp(14.5px, 1.6vw, 16.5px); max-width: 52ch; }
+.reel-body .sec-label { color: var(--magenta); }   /* 늘 어두운 띠 — 5.4:1 */
+.reel-body h2 { font-size: clamp(23px, 3.6vw, 33px); font-weight: 800; letter-spacing: -.032em; line-height: 1.28; color: #FFFFFF; }
+.reel-body p:not(.sec-label) { margin-top: 12px; color: #C6C0D2; font-size: clamp(14.5px, 1.6vw, 16.5px); max-width: 52ch; }
 .reel-body p a { color: #C9BEF3; text-underline-offset: 3px; }
 .reel-dl {
   display: inline-flex; align-items: center; gap: 10px; margin-top: 20px; text-decoration: none;
-  background: var(--magenta); color: #FFFFFF; font-weight: 800; font-size: 15px; padding: 11px 18px; border-radius: 12px;
+  background: #B72A6D; color: #FFFFFF; font-weight: 800; font-size: 15px; padding: 11px 18px; border-radius: 12px;
 }
-.reel-dl span { font-weight: 700; opacity: .85; }
+.reel-dl:hover { background: #A3245F; }
+.reel-dl span { font-weight: 600; padding-left: 10px; border-left: 1px solid rgba(255,255,255,.5); }
 @media (max-width: 760px) {
   .reel-grid { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .reel-frame { width: min(78vw, 340px); }
-  .reel-body p { margin-inline: auto; }
+  .reel-body p:not(.sec-label) { margin-inline: auto; }
 }
 
 /* ============================================================
@@ -325,7 +372,7 @@ section.band.reel { background: #14111C; color: #F2EFF6; border-bottom: 1px soli
 
 .hero-prep {
   display: inline-flex; align-items: center; gap: 8px; margin-top: 16px;
-  background: var(--key); color: #fff; text-decoration: none;
+  background: var(--key); color: var(--on-key); text-decoration: none;
   font-size: 15px; font-weight: 800; padding: 11px 18px; border-radius: 12px; box-shadow: var(--shadow-1);
 }
 .hero-prep:hover { background: var(--key-deep); }
@@ -343,7 +390,7 @@ section.band.prep {
 }
 .prep-step > div { flex: 1; min-width: 0; }
 .prep-no {
-  flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--key); color: #fff;
+  flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--key); color: var(--on-key);
   display: grid; place-items: center; font-size: 15px; font-weight: 800;
 }
 .prep-step h3 { margin: 4px 0 8px; font-size: 17px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
@@ -370,14 +417,22 @@ section.band.prep {
 .prep-check pre code { background: none; border: 0; padding: 0; color: inherit; font-size: 14px; line-height: 1.8; }
 .prep-check .prep-note { font-size: 13.5px; color: var(--ink-3); }
 .prep-extra { margin-top: 16px; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .hero-prep,
-  :root:not([data-theme="light"]) .prep-no { color: #17122A; }
-}
 
 /* ============================================================
    4. 오늘의 여정
    ============================================================ */
+
+/* --pc는 카드마다 인라인으로 붙은 장 색이다. 글씨에는 --pc-ink를 쓴다:
+   라이트에선 그대로, 다크에선 흰색과 55:45로 섞어 어두운 카드 위에서도 4.5:1을 넘긴다. */
+.jcard, .thumb { --pc-ink: var(--pc, var(--key)); --pc-on: #fff; }
+:root[data-theme="dark"] :is(.jcard, .thumb) {
+  --pc-ink: color-mix(in srgb, var(--pc, var(--key)) 55%, #fff); --pc-on: #17122A;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) :is(.jcard, .thumb) {
+    --pc-ink: color-mix(in srgb, var(--pc, var(--key)) 55%, #fff); --pc-on: #17122A;
+  }
+}
 
 .journey { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
 .jcard {
@@ -396,13 +451,13 @@ section.band.prep {
 .jcard > * { position: relative; z-index: 1; }
 .jcard .jlabel {
   font-size: 12.5px; font-weight: 800; letter-spacing: .04em;
-  color: var(--pc, var(--key)); margin-bottom: 9px;
+  color: var(--pc-ink); margin-bottom: 9px;
 }
 .jcard h3 { font-size: 17.5px; font-weight: 800; letter-spacing: -.028em; line-height: 1.38; }
 .jcard p { margin-top: 9px; font-size: 14px; color: var(--ink-2); line-height: 1.62; }
 .jcard .jfoot {
   margin-top: auto; padding-top: 14px; font-size: 13px; font-weight: 700;
-  color: var(--pc, var(--key)); display: flex; align-items: center; gap: 6px;
+  color: var(--pc-ink); display: flex; align-items: center; gap: 6px;
 }
 
 /* ============================================================
@@ -410,7 +465,7 @@ section.band.prep {
    ============================================================ */
 
 .tabs {
-  position: sticky; top: 58px; z-index: 40;
+  position: sticky; top: var(--topbar-h); z-index: 40;
   display: flex; gap: 7px; overflow-x: auto; padding: 12px 0;
   margin-bottom: 20px; background: var(--paper);
   scrollbar-width: none; -ms-overflow-style: none;
@@ -423,10 +478,7 @@ section.band.alt .tabs { background: var(--surface-2); }
   border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2);
 }
 .tab:hover { border-color: var(--key); color: var(--key); }
-.tab[aria-selected="true"] { background: var(--key); border-color: var(--key); color: #fff; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #17122A; }
-}
+.tab[aria-selected="true"] { background: var(--key); border-color: var(--key); color: var(--on-key); }
 
 .grid {
   display: grid; gap: 16px;
@@ -449,12 +501,9 @@ section.band.alt .tabs { background: var(--surface-2); }
 .thumb:hover img { transform: translateY(-3px); box-shadow: var(--shadow-2); border-color: var(--key); }
 .thumb figcaption { display: flex; gap: 8px; align-items: flex-start; padding: 0 2px; }
 .thumb .num {
-  flex: none; font-size: 11.5px; font-weight: 800; color: #fff;
-  background: var(--pc, var(--key)); border-radius: 5px;
+  flex: none; font-size: 11.5px; font-weight: 800; color: var(--pc-on);
+  background: var(--pc-ink); border-radius: 5px;
   padding: 2px 6px; margin-top: 2px; min-width: 26px; text-align: center;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .thumb .num { color: #17122A; }
 }
 .thumb .cap {
   font-size: 13px; line-height: 1.5; color: var(--ink-2); font-weight: 600;
@@ -464,8 +513,6 @@ section.band.alt .tabs { background: var(--surface-2); }
    좁을수록 줄을 더 준다 — 카드가 조금 길어지는 대신 제목이 온전히 남는다. */
 @media (max-width: 620px) { .thumb .cap { font-size: 12px; -webkit-line-clamp: 3; } }
 @media (max-width: 400px) { .thumb .cap { -webkit-line-clamp: 4; } }
-
-.gallery-empty { color: var(--ink-3); padding: 30px 0; }
 
 /* ============================================================
    6. 라이트박스
@@ -567,61 +614,12 @@ section.band.alt .tabs { background: var(--surface-2); }
 .dl .sz { flex: none; font-size: 13px; font-weight: 700; color: var(--ink-3); }
 
 /* ============================================================
-   8. 책 소개
-   ============================================================ */
-
-.book {
-  display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr);
-  gap: clamp(24px, 4vw, 48px); align-items: start;
-}
-@media (max-width: 760px) { .book { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
-
-.book-cover {
-  border-radius: 6px; box-shadow: var(--shadow-3); width: 100%; max-width: 250px;
-  border: 1px solid var(--rule);
-}
-.book-body h3 {
-  font-size: clamp(20px, 3vw, 27px); font-weight: 800; letter-spacing: -.032em; line-height: 1.35;
-}
-.book-body .by { margin-top: 10px; font-size: 15px; color: var(--ink-2); font-weight: 600; }
-.book-body .bib { margin-top: 6px; font-size: 14px; color: var(--ink-3); }
-.book-body .blurb { margin-top: 18px; font-size: 15.5px; color: var(--ink-2); max-width: 54ch; }
-@media (max-width: 760px) { .book-body .blurb { margin-inline: auto; } }
-
-.book-points { margin-top: 18px; display: grid; gap: 8px; list-style: none; }
-.book-points li {
-  font-size: 14.5px; color: var(--ink-2); padding-left: 25px; position: relative; text-align: left;
-}
-.book-points li::before {
-  content: ""; position: absolute; left: 4px; top: .62em;
-  width: 8px; height: 8px; border-radius: 2px; background: var(--highlight);
-  box-shadow: inset 0 0 0 1px rgba(35,24,21,.12);
-}
-
-.buy { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 9px; }
-@media (max-width: 760px) { .buy { justify-content: center; } }
-.buy a {
-  font-size: 14px; font-weight: 700; text-decoration: none;
-  padding: 11px 19px; border-radius: 11px;
-  background: var(--surface); border: 1px solid var(--rule); color: var(--ink-2);
-}
-.buy a:hover { border-color: var(--key); color: var(--key); }
-.buy a.primary { background: var(--key); border-color: var(--key); color: #fff; }
-.buy a.primary:hover { background: var(--key-deep); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .buy a.primary { color: #17122A; }
-}
-
-/* ============================================================
-   9. 푸터
+   8. 푸터
    ============================================================ */
 
 footer.foot {
-  background: var(--ink); color: rgba(255,255,255,.72);
+  background: var(--foot-bg); color: rgba(255,255,255,.72);
   padding: clamp(36px, 5vw, 56px) 0 clamp(30px, 4vw, 44px); font-size: 14px;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) footer.foot { background: #0C0914; }
 }
 footer.foot .frow {
   display: flex; flex-wrap: wrap; gap: 18px 32px; justify-content: space-between; align-items: flex-start;
@@ -640,21 +638,28 @@ footer.foot .fine {
 .print-btn:hover { background: rgba(255,255,255,.22); }
 
 /* ============================================================
-   10. 인쇄 — 메뉴·버튼·애니메이션을 걷어내고 A4로
+   9. 인쇄 — 메뉴·버튼·애니메이션을 걷어내고 A4로
    ============================================================ */
 
 @media print {
   @page { size: A4; margin: 14mm; }
+  /* 화면이 어둡게 설정돼 있어도 종이에는 밝은 색으로 — 다크 토큰을 덮는다 */
+  :root:root {
+    --lav: #C8C1E0; --lav-soft: #EFEEF6; --key: #6256A2; --key-deep: #4A3E8F; --key-ink: #6256A2;
+    --magenta-ink: #B72A6D; --on-key: #FFFFFF; --ink: #231815; --ink-2: #55504E; --ink-3: #6A655F;
+    --paper: #FFFFFF; --surface: #FFFFFF; --surface-2: #F4F2F8; --rule: #E3E0EC; color-scheme: light;
+  }
+  :root:root :is(.jcard, .thumb) { --pc-ink: var(--pc, var(--key)); --pc-on: #fff; }
   html { scroll-padding-top: 0; }
   body { background: #fff; color: #000; font-size: 10.5pt; line-height: 1.6; }
-  .topbar, .tabs, .qr-actions, .qr-msg, .qr-setup, .lb, .qr-full, .print-btn, .skip { display: none !important; }
+  .topbar, .tabs, .qr-actions, .qr-msg, .qr-setup, .lb, .qr-full, .print-btn, .skip, .ext { display: none !important; }
   .hero { background: #fff !important; border-bottom: 1px solid #ccc; padding: 0 0 12mm; }
   section.band { padding: 8mm 0; break-inside: auto; }
   section.band.alt { background: #fff; border: 0; }
-  .jcard, .dl, .thumb, .book { break-inside: avoid; }
+  .jcard, .dl, .thumb { break-inside: avoid; }
   section.band.prep { background: #fff; border: 0; }
   section.band.reel, .hero-ctas .hero-reel { display: none; }
-  .hero-prep { display: none; }
+  .hero-prep, .hero-jump { display: none; }
   .prep-step, .prep-check { break-inside: avoid; box-shadow: none; }
   .jcard:hover { transform: none; box-shadow: none; }
   .grid { grid-template-columns: repeat(3, 1fr); gap: 4mm; }
@@ -739,7 +744,7 @@ footer.foot .fine {
     <div class="reel-body">
       <p class="sec-label">30-SECOND REEL</p>
       <h2>30초로 보는 오늘 강의</h2>
-      <p>같은 설명을 매번 처음부터 하던 일을 문제 정의서 한 장, SKILL.md 한 장, 주소 하나로 바꾸는 과정을 30초에 담았습니다. 교재 전체는 <a href="https://claude-github-workflow.vercel.app/" target="_blank" rel="noopener">웹북</a>에서 읽을 수 있습니다.</p>
+      <p>같은 설명을 매번 처음부터 하던 일을 문제 정의서 한 장, SKILL.md 한 장, 주소 하나로 바꾸는 과정을 30초에 담았습니다. 교재 전체는 <a href="https://claude-github-workflow.vercel.app/" target="_blank" rel="noopener">웹북&#8288;<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (새 탭에서 열림)</span></a>에서 읽을 수 있습니다.</p>
       <a class="reel-dl" href="media/justvuild03-lecture-reel-share.mp4" download>영상 내려받기 (MP4) <span>4.2MB</span></a>
     </div>
   </div>
@@ -763,7 +768,7 @@ footer.foot .fine {
         <span class="prep-no" aria-hidden="true">2</span>
         <div>
           <h3>VS Code와 Node.js 설치 <small>무료</small></h3>
-          <ul><li>VS Code: <a href="https://code.visualstudio.com/" target="_blank" rel="noopener">code.visualstudio.com</a></li><li>Node.js: <a href="https://nodejs.org/" target="_blank" rel="noopener">nodejs.org</a>에서 LTS 버전</li><li>Node.js를 설치한 뒤에는 VS Code를 완전히 닫았다가 다시 여십시오.</li></ul>
+          <ul><li>VS Code: <a href="https://code.visualstudio.com/" target="_blank" rel="noopener">code.visualstudio.com&#8288;<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (새 탭에서 열림)</span></a></li><li>Node.js: <a href="https://nodejs.org/" target="_blank" rel="noopener">nodejs.org&#8288;<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (새 탭에서 열림)</span></a>에서 LTS 버전</li><li>Node.js를 설치한 뒤에는 VS Code를 완전히 닫았다가 다시 여십시오.</li></ul>
         </div>
       </li>
       <li class="prep-step">
@@ -777,7 +782,7 @@ footer.foot .fine {
         <span class="prep-no" aria-hidden="true">4</span>
         <div>
           <h3>GitHub 계정과 GitHub Desktop <small>무료</small></h3>
-          <ul><li>계정이 없으면 <a href="https://github.com/" target="_blank" rel="noopener">github.com</a>에서 가입하시고, 있으면 로그인되는지 확인해 주십시오.</li><li>내 사용자 이름(아이디)을 적어 두십시오. 6장에서 만드는 웹 주소의 앞부분이 됩니다.</li><li><a href="https://desktop.github.com/" target="_blank" rel="noopener">desktop.github.com</a>에서 GitHub Desktop을 설치하고 로그인해 둡니다.</li><li>Windows: [File] → [Options] → [Accounts] → [Sign Into GitHub.com]</li><li>Mac: [GitHub Desktop] → [Settings] → [Accounts] → [Sign Into GitHub.com]</li><li>새 기기에서 로그인하면 인증 번호가 메일로 올 수 있습니다. 가입한 메일함을 바로 열 수 있게 해 두십시오.</li></ul>
+          <ul><li>계정이 없으면 <a href="https://github.com/" target="_blank" rel="noopener">github.com&#8288;<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (새 탭에서 열림)</span></a>에서 가입하시고, 있으면 로그인되는지 확인해 주십시오.</li><li>내 사용자 이름(아이디)을 적어 두십시오. 6장에서 만드는 웹 주소의 앞부분이 됩니다.</li><li><a href="https://desktop.github.com/" target="_blank" rel="noopener">desktop.github.com&#8288;<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (새 탭에서 열림)</span></a>에서 GitHub Desktop을 설치하고 로그인해 둡니다.</li><li>Windows: [File] → [Options] → [Accounts] → [Sign Into GitHub.com]</li><li>Mac: [GitHub Desktop] → [Settings] → [Accounts] → [Sign Into GitHub.com]</li><li>새 기기에서 로그인하면 인증 번호가 메일로 올 수 있습니다. 가입한 메일함을 바로 열 수 있게 해 두십시오.</li></ul>
         </div>
       </li>
       <li class="prep-step">
@@ -796,7 +801,7 @@ claude --version</code></pre>
       <p class="prep-note">안티그라비티로 참여하시면 첫 줄만 확인하시면 됩니다.</p>
     </div>
     <ul class="prep-extra">
-      <li>교재 웹북 <a href="https://claude-github-workflow.vercel.app/" target="_blank" rel="noopener">claude-github-workflow.vercel.app</a>의 부록 A(명령어 모음), 부록 B(자주 막히는 지점), 부록 C(준비물과 90분 진행표)를 미리 보시면 도움이 됩니다.</li>
+      <li>교재 웹북 <a href="https://claude-github-workflow.vercel.app/" target="_blank" rel="noopener">claude-github-workflow.vercel.app&#8288;<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (새 탭에서 열림)</span></a>의 부록 A(명령어 모음), 부록 B(자주 막히는 지점), 부록 C(준비물과 90분 진행표)를 미리 보시면 도움이 됩니다.</li>
       <li>[선택] 매주 되풀이하는 업무 세 가지를 떠올려 오시면 1장 활동에서 바로 점수를 매겨 볼 수 있습니다.</li>
       <li>강의 중 실습이 늦어지면 채팅창에 남겨 주십시오. 3~5장은 화면을 보며 듣는 시간이라 그사이에 따라잡으실 수 있습니다. 강의가 끝난 뒤 교재 2장부터 다시 하셔도 설치만 되어 있으면 40분이면 두 실습을 마칠 수 있습니다.</li>
     </ul>
@@ -805,9 +810,8 @@ claude --version</code></pre>
 <section class="band" id="journey">
   <div class="wrap">
     <div class="sec-head">
-      
+      <p class="sec-label">TODAY'S JOURNEY</p>
       <h2>오늘의 여정</h2>
-      
     </div>
     <div class="journey">
     <a class="jcard" href="#slides" data-jump="opening" style="--pc:#6256A2">
@@ -879,9 +883,8 @@ claude --version</code></pre>
 <section class="band alt" id="slides">
   <div class="wrap">
     <div class="sec-head">
-      
+      <p class="sec-label">SLIDES</p>
       <h2>강의 슬라이드</h2>
-      
     </div>
     <div class="tabs" role="tablist" aria-label="파트 고르기">
       <button class="tab" type="button" data-part="all" aria-selected="true">전체 82장</button>
@@ -1476,9 +1479,8 @@ claude --version</code></pre>
 <section class="band" id="downloads">
   <div class="wrap">
     <div class="sec-head">
-      
+      <p class="sec-label">DOWNLOADS</p>
       <h2>자료 받기</h2>
-      
     </div>
     <div class="dl-list">
     <a class="dl" href="pdf/justvuild-03-lecture.pdf" download>
@@ -1489,7 +1491,7 @@ claude --version</code></pre>
     <a class="dl" href="https://claude-github-workflow.vercel.app/" target="_blank" rel="noopener">
       <span class="ic" aria-hidden="true">WEB</span>
       <span class="t"><b>강의 교재 웹북</b><span>서문부터 부록까지 브라우저에서 읽기</span></span>
-      <span class="sz">열기 ↗</span>
+      <span class="sz">열기 ↗</span><span class="sr-only"> (새 탭에서 열림)</span>
     </a>
     </div>
   </div>
@@ -1537,7 +1539,7 @@ claude --version</code></pre>
     <p>폰 카메라를 QR에 비추기만 하면 됩니다. 앱은 필요 없습니다.</p>
     <div class="big" id="qrBig"></div>
     <div class="u" id="qrBigUrl"></div>
-    <button class="close" id="qrFullClose">닫기 (Esc)</button>
+    <button class="close" id="qrFullClose" type="button">닫기 (Esc)</button>
   </div>
 </div>
 
