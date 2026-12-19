@@ -572,7 +572,7 @@ section.band.alt .tabs { background: var(--surface-2); }
 
 .lb {
   position: fixed; inset: 0; z-index: 100; display: none;
-  background: rgba(14,10,22,.93);
+  background: rgba(14,10,22,.97);   /* 뒤 페이지 글씨가 비쳐 슬라이드를 방해하지 않게 */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .lb[open], .lb.is-open { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
@@ -586,7 +586,16 @@ section.band.alt .tabs { background: var(--surface-2); }
   margin-left: auto; flex: none; background: rgba(255,255,255,.13); border: 0; color: #fff;
   width: 38px; height: 38px; border-radius: 10px; font-size: 20px; cursor: pointer; line-height: 1;
 }
-.lb-close:hover { background: rgba(255,255,255,.26); }
+.lb-close:hover, .lb-tool:hover { background: rgba(255,255,255,.26); }
+.lb-tool {
+  flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; cursor: pointer;
+  background: rgba(255,255,255,.13); border: 0; color: #fff;
+}
+.lb-tool + .lb-close { margin-left: 0; }
+.lb-tool svg { width: 18px; height: 18px; fill: currentColor; }
+.lb-tool[aria-pressed="true"] .i-fs-on, .lb-tool .i-fs-off { display: none; }
+.lb-tool[aria-pressed="true"] .i-fs-off { display: block; }
+.lb-count .jump { color: #F1ED65; }
 .lb-stage {
   position: relative; display: flex; align-items: center; justify-content: center;
   padding: 0 64px; min-height: 0; min-width: 0;
@@ -609,18 +618,42 @@ section.band.alt .tabs { background: var(--surface-2); }
   padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
 }
 .lb-foot a, .lb-foot button {
+  display: inline-flex; align-items: center;
   font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
   text-decoration: none; padding: 9px 16px; border-radius: 10px;
   background: rgba(255,255,255,.14); color: #fff; border: 0;
 }
 .lb-foot a:hover, .lb-foot button:hover { background: rgba(255,255,255,.28); }
-/* 폰: 화살표가 슬라이드 가장자리를 가리지 않도록 무대 아래쪽 빈 곳으로 내린다 */
-@media (max-width: 620px) {
-  .lb-top { padding: 10px 12px; gap: 10px; }
+.lb-note, .lb-keys { flex: 1 0 100%; text-align: center; font-size: 12.5px; line-height: 1.5; color: rgba(255,255,255,.78); }
+.lb-note { color: #F1ED65; }
+.lb-keys { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) { .lb-keys { display: block; } }
+.lb-keys kbd { font-family: inherit; font-weight: 700; color: #fff; }
+/* 폰과 세로로 든 태블릿: 화살표가 슬라이드 가장자리를 가리지 않도록 무대 아래쪽 빈 곳으로 내린다.
+   세로 화면은 슬라이드 위아래가 남으므로, 좌우 64px 여백을 걷어 슬라이드를 가로로 꽉 채운다. */
+@media (max-width: 620px), (max-width: 1100px) and (orientation: portrait) {
   .lb-stage { padding: 0 8px; }
   .lb-nav { width: 44px; height: 44px; top: auto; bottom: 10px; transform: none; }
+}
+/* 가로로 든 태블릿·작은 노트북: 여백만 조금 줄인다 */
+@media (min-width: 621px) and (max-width: 1100px) and (orientation: landscape) {
+  .lb-stage { padding: 0 56px; }
+  .lb-nav { width: 44px; height: 44px; }
+  .lb-prev { left: 6px; } .lb-next { right: 6px; }
+}
+@media (max-width: 620px) {
+  .lb-top { padding: 10px 12px; gap: 10px; }
   .lb-foot { gap: 8px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
   .lb-foot a, .lb-foot button { padding: 9px 12px; font-size: 13px; }
+}
+
+/* 폰·터치 화면: 누르는 것은 모두 44px 이상 */
+@media (max-width: 720px), (pointer: coarse) {
+  .qr-btn, .qr-actions button, .tab, .print-btn, .qr-full .close, .hero-jump a, .hero-ctas a, .reel-dl,
+  .lb-foot a, .lb-foot button, .qr-setup input { min-height: 44px; }
+  .theme-btn, .lb-close, .lb-tool { width: 44px; height: 44px; }
+  .tab { display: inline-flex; align-items: center; }
+  .qr-setup summary { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 4px; }
 }
 
 /* QR 전체화면 (프로젝터용) */
@@ -1579,19 +1612,25 @@ claude --version</code></pre>
 <!-- 라이트박스 -->
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="슬라이드 크게 보기">
   <div class="lb-top">
-    <span class="lb-count" id="lbCount"></span>
+    <span class="lb-count" id="lbCount" aria-live="polite"></span>
     <span class="lb-title" id="lbTitle"></span>
-    <button class="lb-close" id="lbClose" aria-label="닫기">✕</button>
+    <button class="lb-tool" id="lbFull" type="button" aria-label="전체 화면" aria-pressed="false" hidden>
+      <svg class="i-fs-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4V4zm10 0h6v6h-2V6h-4V4zM4 14h2v4h4v2H4v-6zm14 0h2v6h-6v-2h4v-4z"/></svg>
+      <svg class="i-fs-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h2v6H4V8h4V4zm6 0h2v4h4v2h-6V4zM4 14h6v6H8v-4H4v-2zm10 0h6v2h-4v4h-2v-6z"/></svg>
+    </button>
+    <button class="lb-close" id="lbClose" type="button" aria-label="닫기">✕</button>
   </div>
   <div class="lb-stage" id="lbStage">
-    <button class="lb-nav lb-prev" id="lbPrev" aria-label="이전 슬라이드">‹</button>
+    <button class="lb-nav lb-prev" id="lbPrev" type="button" aria-label="이전 슬라이드">‹</button>
     <img id="lbImg" alt="">
-    <button class="lb-nav lb-next" id="lbNext" aria-label="다음 슬라이드">›</button>
+    <button class="lb-nav lb-next" id="lbNext" type="button" aria-label="다음 슬라이드">›</button>
   </div>
   <div class="lb-foot">
     <a id="lbOpen" href="#" target="_blank" rel="noopener">이미지 새 탭에서 열기</a>
     <a id="lbPdf" href="#" target="_blank" rel="noopener">PDF에서 이 쪽 열기</a>
     <a id="lbPdfAll" href="#" download>전체 PDF 받기</a>
+    <p class="lb-note" id="lbNote" hidden></p>
+    <p class="lb-keys"><kbd>←</kbd> <kbd>→</kbd> 넘기기 · 숫자 + <kbd>Enter</kbd> 그 장으로 · <kbd>F</kbd> 전체 화면 · <kbd>Esc</kbd> 닫기</p>
   </div>
 </div>
 
@@ -1733,21 +1772,24 @@ claude --version</code></pre>
      닫히면 연 자리로 포커스를 돌려준다. Tab은 안에서만 돈다.
      -------------------------------------------------------- */
 
+  /* 창은 한 번에 하나만 연다(라이트박스를 열 때 QR 창이 열려 있으면 먼저 닫는다).
+     그래도 안전하도록, 닫을 때는 이 창이 직접 inert를 건 요소만 풀어 준다. */
   function modalOpen(dlg, first) {
-    var back = document.activeElement;
+    var st = { back: document.activeElement, made: [] };
     Array.prototype.forEach.call(document.body.children, function (c) {
-      if (c !== dlg && c.tagName !== "SCRIPT") c.setAttribute("inert", "");
+      if (c !== dlg && c.tagName !== "SCRIPT" && !c.hasAttribute("inert")) {
+        c.setAttribute("inert", ""); st.made.push(c);
+      }
     });
     document.body.style.overflow = "hidden";
     first.focus();
-    return back;
+    return st;
   }
 
-  function modalClose(back) {
-    Array.prototype.forEach.call(document.querySelectorAll("body > [inert]"), function (c) {
-      c.removeAttribute("inert");
-    });
-    document.body.style.overflow = "";
+  function modalClose(st) {
+    st.made.forEach(function (c) { c.removeAttribute("inert"); });
+    if (!document.querySelector(".lb.is-open, .qr-full.is-open")) document.body.style.overflow = "";
+    var back = st.back;
     if (back && back !== document.body && back.focus && document.contains(back)) back.focus();
   }
 
@@ -1768,6 +1810,7 @@ claude --version</code></pre>
   var qrBack = null;
   function openQrFull() {
     if (qrFull.classList.contains("is-open")) return;
+    if (lb.classList.contains("is-open")) closeLb();
     qrFull.classList.add("is-open");
     qrBack = modalOpen(qrFull, document.getElementById("qrFullClose"));
   }
@@ -1845,8 +1888,13 @@ claude --version</code></pre>
   var lbPdf   = document.getElementById("lbPdf");
   var lbPdfAll = document.getElementById("lbPdfAll");
   var lbClose = document.getElementById("lbClose");
-  var lastFocus = null;
+  var lbFull  = document.getElementById("lbFull");
+  var lbNote  = document.getElementById("lbNote");
+  var lbState = null;
   var prevHash = "";
+  /* iOS·iPadOS 사파리는 PDF 주소의 #page=N을 무시하고 첫 쪽부터 연다 */
+  var IOS = /iP(hone|od|ad)/.test(navigator.userAgent) ||
+            (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var cursor = 0;
   var SLIDE_HASH = /^#s(\d+)$/;
 
@@ -1880,28 +1928,71 @@ claude --version</code></pre>
     }
     /* 슬라이드 N은 교안 PDF의 N쪽과 같다 */
     if (s.pdf) {
-      lbPdf.href = s.pdf + "#page=" + s.n; lbPdf.textContent = "PDF " + s.n + "쪽 열기";
+      lbPdf.href = s.pdf + "#page=" + s.n;
+      lbPdf.innerHTML = "PDF " + s.n + "쪽 열기<span class=\"sr-only\"> (새 탭에서 열림)</span>";
       lbPdfAll.href = s.pdf; lbPdf.style.display = lbPdfAll.style.display = "";
-    } else { lbPdf.style.display = lbPdfAll.style.display = "none"; }
+      if (IOS) {
+        lbNote.textContent = "아이폰·아이패드에서는 PDF가 첫 쪽부터 열립니다. " + s.n + "쪽까지 넘겨 주세요.";
+        lbNote.hidden = false;
+      }
+    } else { lbPdf.style.display = lbPdfAll.style.display = "none"; lbNote.hidden = true; }
     if (lb.classList.contains("is-open")) setHash("#s" + s.n);
   }
 
   function openLb(i) {
+    if (qrFull.classList.contains("is-open")) closeQrFull();
     if (!SLIDE_HASH.test(location.hash)) prevHash = location.hash;
     lb.classList.add("is-open");
-    lastFocus = modalOpen(lb, lbClose);
+    lbState = modalOpen(lb, lbClose);
     show(i);
   }
 
   function closeLb() {
     if (!lb.classList.contains("is-open")) return;
+    if (document.fullscreenElement === lb && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+    clearJump();
     lb.classList.remove("is-open");
     lbImg.removeAttribute("src");
     if (SLIDE_HASH.test(location.hash)) setHash(prevHash);
     /* #s12 주소로 바로 들어온 경우엔 돌아갈 썸네일이 없으니 지금 장의 썸네일로 */
-    if (!lastFocus || lastFocus === document.body) lastFocus = visible[cursor];
-    modalClose(lastFocus);
+    if (!lbState.back || lbState.back === document.body) lbState.back = visible[cursor];
+    modalClose(lbState);
   }
+
+  /* 발표자용 — 숫자를 누르고 Enter면 그 장으로(걸러 보는 중이어도 전체에서 찾는다) */
+  var jumpBuf = "", jumpTimer = 0;
+  function clearJump() {
+    if (!jumpBuf) return;
+    jumpBuf = ""; clearTimeout(jumpTimer);
+    if (lb.classList.contains("is-open")) show(cursor);
+  }
+  function typeJump(d) {
+    jumpBuf = (jumpBuf + d).slice(-String(SLIDES.length).length);
+    lbCount.innerHTML = "<span class=\"jump\">→ " + jumpBuf + "번 장으로 (Enter)</span>";
+    clearTimeout(jumpTimer);
+    jumpTimer = setTimeout(clearJump, 2500);
+  }
+  function goJump() {
+    var n = parseInt(jumpBuf, 10), fig = figures[n - 1];
+    jumpBuf = ""; clearTimeout(jumpTimer);
+    if (fig && visible.indexOf(fig) < 0) applyFilter("all");
+    show(fig ? visible.indexOf(fig) : cursor);
+  }
+
+  /* 프로젝터에서 슬라이드만 화면 가득 — 지원하지 않는 브라우저(아이폰 등)에선 버튼을 숨겨 둔다 */
+  var canFs = !!(document.fullscreenEnabled && lb.requestFullscreen);
+  if (canFs) lbFull.hidden = false;
+  function toggleFs() {
+    if (!canFs) return;
+    if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+    else lb.requestFullscreen().catch(function () {});
+  }
+  lbFull.addEventListener("click", toggleFs);
+  document.addEventListener("fullscreenchange", function () {
+    var on = document.fullscreenElement === lb;
+    lbFull.setAttribute("aria-pressed", String(on));
+    lbFull.setAttribute("aria-label", on ? "전체 화면 끝내기" : "전체 화면");
+  });
 
   /* 주소의 #s12 → 그 장을 연다. 다른 파트에 숨어 있으면 전체 보기로 돌린다. */
   function openFromHash() {
@@ -1948,8 +2039,13 @@ claude --version</code></pre>
       return;
     }
     if (lb.classList.contains("is-open")) {
-      if (e.key === "Escape") closeLb();
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); typeJump(e.key); }
+      else if (e.key === "Enter" && jumpBuf) { e.preventDefault(); goJump(); }
+      else if (e.key === "Backspace" && jumpBuf) { e.preventDefault(); clearJump(); }
+      else if (e.key === "Escape") closeLb();
       else if (e.key === "Tab") trapTab(e, lb);
+      else if (e.key === "f" || e.key === "F" || e.key === "ㄹ") { e.preventDefault(); toggleFs(); }
       /* 발표용 리모컨(클리커)은 대부분 PageDown / PageUp을 보낸다 */
       else if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); show(cursor + 1); }
       else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(cursor - 1); }
