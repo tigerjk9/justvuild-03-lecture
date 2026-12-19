@@ -3,23 +3,36 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>클로드코드와 깃허브로 반복작업을 워크플로우화하고 웹앱으로 확장하기 도구는 바뀌어도, 적어 둔 루틴은 남습니다 — JUST VUILD 2026 사전연수 3회차 · 닷커넥터 김진관</title>
+<title>클로드코드와 깃허브로 반복작업을 워크플로우화하고 웹앱으로 확장하기 · 도구는 바뀌어도, 적어 둔 루틴은 남습니다 — JUST VUILD 2026 사전연수 3회차 · 닷커넥터 김진관</title>
 <meta name="description" content="JUST VUILD 2026 사전연수 3회차 · 클로드코드와 깃허브로 반복작업을 워크플로우화하고 웹앱으로 확장하기">
 <meta name="theme-color" content="#6256A2">
 <meta name="color-scheme" content="light dark">
+<link rel="canonical" href="https://tigerjk9.github.io/justvuild-03-lecture/">
+<!-- 공유 미리보기: 카카오톡·페이스북은 상대 주소와 webp 그림을 잘 못 읽는다 — 절대 주소의 jpg(슬라이드 1장)를 쓴다 -->
 <meta property="og:type" content="website">
-<meta property="og:title" content="클로드코드와 깃허브로 반복작업을 워크플로우화하고 웹앱으로 확장하기 도구는 바뀌어도, 적어 둔 루틴은 남습니다 — JUST VUILD 2026 사전연수 3회차 · 닷커넥터 김진관">
+<meta property="og:url" content="https://tigerjk9.github.io/justvuild-03-lecture/">
+<meta property="og:site_name" content="JUST VUILD 2026 사전연수">
+<meta property="og:locale" content="ko_KR">
+<meta property="og:title" content="클로드코드와 깃허브로 반복작업을 워크플로우화하고 웹앱으로 확장하기 | JUST VUILD 3회차">
 <meta property="og:description" content="JUST VUILD 2026 사전연수 3회차 · 클로드코드와 깃허브로 반복작업을 워크플로우화하고 웹앱으로 확장하기">
-<meta property="og:image" content="assets/slides/s1.webp">
+<meta property="og:image" content="https://tigerjk9.github.io/justvuild-03-lecture/assets/og-cover.jpg">
+<meta property="og:image:type" content="image/jpeg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="675">
+<meta property="og:image:alt" content="슬라이드 1 — 클로드코드와 깃허브로 반복작업을 워크플로우화하고 웹앱으로 확장하기">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='15' fill='%236256A2'/%3E%3Crect x='13' y='17' width='38' height='24' rx='3' fill='%23fff'/%3E%3Crect x='19' y='46' width='26' height='4' rx='2' fill='%23fff' opacity='.7'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<script>
+/* 고른 테마(밝게/어둡게)를 그리기 전에 붙여 깜빡임을 막는다 */
+try { var t = localStorage.getItem("lecture-theme"); if (t === "dark" || t === "light") document.documentElement.dataset.theme = t; } catch (e) {}
+</script>
 <style>
 /* ============================================================
    강의 자료 공유 페이지 — 발표자는 프로젝터로, 참석자는 QR로.
-   색상 토큰은 강의 덱(assets/css/deck.css)에서 그대로 가져온다.
-   한 파일이 어느 강의에나 쓰이도록, 내용은 전부 lecture.config.json이 정한다.
+   색상 토큰은 강의 슬라이드 덱의 색을 그대로 옮겨 왔다.
+   CSS·JS가 모두 이 파일 안에 있고, 빌드 도구 없이 그대로 배포된다.
    ============================================================ */
 
 :root {
@@ -32,9 +45,14 @@
   --blue:       #3688C9;
   --highlight:  #F1ED65;
 
+  --magenta-ink: #B72A6D;  /* 밝은 바탕 위 작은 글씨용 마젠타 — #E85297은 4.5:1에 못 미친다 */
+  --on-key:     #FFFFFF;   /* --key 바탕 위 글씨 */
+  --focus:      #4A3E8F;   /* 포커스 링 — 라벤더 히어로 위에서도 3:1을 넘긴다 */
+  --foot-bg:    #231815;
+
   --ink:        #231815;
   --ink-2:      #55504E;
-  --ink-3:      #75706B;
+  --ink-3:      #6A655F;
   --paper:      #FBFAFC;
   --surface:    #FFFFFF;
   --surface-2:  #F4F2F8;
@@ -50,8 +68,12 @@
   --gutter: 20px;
   --maxw: 1140px;
   --radius: 16px;
+  --topbar-h: 58px;
+  color-scheme: light;
 }
 
+/* 다크 — 시스템 설정을 따르되, 상단 바의 전환 버튼으로 고른 값(data-theme)이 이긴다.
+   아래 두 블록은 같은 값이다. 하나를 고치면 다른 하나도 함께 고친다. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     --lav:       #3B3359;
@@ -59,6 +81,10 @@
     --key:       #A99BE4;
     --key-deep:  #C9BEF3;
     --key-ink:   #B6A9EC;
+    --magenta-ink: #F07AB4;
+    --on-key:    #17122A;
+    --focus:     #C9BEF3;
+    --foot-bg:   #0C0914;
     --ink:       #F2EFF6;
     --ink-2:     #C6C0D2;
     --ink-3:     #968FA6;
@@ -69,12 +95,35 @@
     --shadow-1: 0 2px 8px rgba(0,0,0,.4);
     --shadow-2: 0 8px 24px rgba(0,0,0,.45);
     --shadow-3: 0 18px 48px rgba(0,0,0,.6);
+    color-scheme: dark;
   }
+}
+:root[data-theme="dark"] {
+  --lav:       #3B3359;
+  --lav-soft:  #251F38;
+  --key:       #A99BE4;
+  --key-deep:  #C9BEF3;
+  --key-ink:   #B6A9EC;
+  --magenta-ink: #F07AB4;
+  --on-key:    #17122A;
+  --focus:     #C9BEF3;
+  --foot-bg:   #0C0914;
+  --ink:       #F2EFF6;
+  --ink-2:     #C6C0D2;
+  --ink-3:     #968FA6;
+  --paper:     #14111C;
+  --surface:   #1D1929;
+  --surface-2: #262034;
+  --rule:      #332C46;
+  --shadow-1: 0 2px 8px rgba(0,0,0,.4);
+  --shadow-2: 0 8px 24px rgba(0,0,0,.45);
+  --shadow-3: 0 18px 48px rgba(0,0,0,.6);
+  color-scheme: dark;
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
-html { scroll-behavior: smooth; scroll-padding-top: 76px; -webkit-text-size-adjust: 100%; }
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--topbar-h) + 18px); -webkit-text-size-adjust: 100%; }
 
 body {
   font-family: var(--font);
@@ -103,11 +152,17 @@ a { color: var(--key-ink); }
 
 .wrap { width: 100%; max-width: var(--maxw); margin: 0 auto; padding: 0 var(--gutter); }
 
-:where(a, button, input, summary):focus-visible {
-  outline: 3px solid var(--key);
+:where(a, button, input, summary, video, [tabindex]):focus-visible {
+  outline: 3px solid var(--focus);
   outline-offset: 3px;
   border-radius: 6px;
 }
+/* 영상 띠·푸터·라이트박스는 테마와 상관없이 늘 어둡다 — 링도 늘 밝게 */
+section.band.reel, footer.foot, .lb { --focus: #C9BEF3; }
+main:focus { outline: none; }   /* 건너뛰기 링크로 온 main(tabindex=-1)에는 링을 두지 않는다 */
+
+/* display를 준 버튼(.theme-btn, .lb-tool)도 hidden이면 확실히 숨긴다 — JS가 없거나 기능이 없는 브라우저 */
+[hidden] { display: none !important; }
 
 .sr-only {
   position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
@@ -117,10 +172,14 @@ a { color: var(--key-ink); }
 /* 건너뛰기 링크 — 키보드 사용자가 갤러리 85장을 지나치지 않게 */
 .skip {
   position: absolute; left: -9999px; top: 0; z-index: 200;
-  background: var(--key); color: #fff; padding: 10px 18px; border-radius: 0 0 10px 0;
+  background: var(--key); color: var(--on-key); padding: 10px 18px; border-radius: 0 0 10px 0;
   font-weight: 700; text-decoration: none;
 }
 .skip:focus { left: 0; }
+
+/* 새 탭으로 열리는 문장 속 링크 표시(↗) — 화면낭독기에는 sr-only 문구가 대신 읽힌다 */
+/* 앞의 &#8288;(줄 바꿈 금지)가 화살표만 다음 줄로 떨어지는 것을 막는다 */
+.ext { margin-left: 1px; font-size: .78em; }
 
 /* ============================================================
    1. 상단 바
@@ -148,18 +207,49 @@ a { color: var(--key-ink); }
   padding: 7px 11px; border-radius: 9px; white-space: nowrap;
 }
 .topbar-nav a:hover { background: var(--surface-2); color: var(--ink); }
-@media (max-width: 720px) { .topbar-nav a.opt { display: none; } }
+.topbar-tools { display: flex; align-items: center; gap: 8px; flex: none; }
+
+.theme-btn {
+  width: 38px; height: 38px; display: grid; place-items: center; cursor: pointer;
+  border-radius: 10px; border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2);
+}
+.theme-btn:hover { color: var(--ink); border-color: var(--key); }
+.theme-btn svg { width: 18px; height: 18px; fill: currentColor; }
+.theme-btn .i-sun, .theme-btn[data-mode="dark"] .i-moon { display: none; }
+.theme-btn[data-mode="dark"] .i-sun { display: block; }
+
+/* 좁은 화면: 제목·도구가 윗줄, 메뉴 다섯 개가 아랫줄을 고르게 나눠 쓴다.
+   예전에는 720px 아래에서 '오늘의 여정·슬라이드·자료 받기'가 아예 숨었다. */
+@media (max-width: 860px) {
+  :root { --topbar-h: 101px; }
+  .topbar .wrap { flex-wrap: wrap; height: auto; column-gap: 10px; row-gap: 0; }
+  .topbar-title { line-height: 52px; }
+  .topbar-tools { margin-left: auto; }
+  .topbar-nav {
+    order: 3; flex: 1 0 100%; margin: 0 calc(var(--gutter) * -1); padding: 0 calc(var(--gutter) - 8px);
+    gap: 2px; border-top: 1px solid var(--rule);
+  }
+  /* 링크 안을 flex로 두면 '사전 ' 끝의 빈칸이 잘린다 — 줄 높이로 가운데를 맞춘다 */
+  .topbar-nav a {
+    flex: 1 1 0; min-width: 0; padding: 0 4px; border-radius: 0;
+    display: block; line-height: 48px; text-align: center;
+  }
+}
+/* 폰: 메뉴 이름 앞뒤 말을 눈에서만 숨긴다(사전 준비 → 준비). 화면낭독기는 전체 이름을 읽는다. */
+@media (max-width: 480px) {
+  .nav-long {
+    position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0;
+    overflow: hidden; clip: rect(0,0,0,0); white-space: nowrap; border: 0;
+  }
+}
 
 .qr-btn {
   display: inline-flex; align-items: center; gap: 7px;
-  background: var(--key); color: #fff; border: 0; cursor: pointer;
+  background: var(--key); color: var(--on-key); border: 0; cursor: pointer;
   font-family: inherit; font-size: 14px; font-weight: 700;
   padding: 9px 15px; border-radius: 10px; white-space: nowrap;
 }
 .qr-btn:hover { background: var(--key-deep); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .qr-btn { color: #17122A; }
-}
 .qr-btn svg { width: 16px; height: 16px; fill: currentColor; flex: none; }
 
 /* ============================================================
@@ -277,14 +367,14 @@ section.band.alt { background: var(--surface-2); border-block: 1px solid var(--r
 
 .sec-head { margin-bottom: clamp(26px, 3.6vw, 40px); max-width: 60ch; }
 .sec-label {
-  font-size: 13px; font-weight: 800; letter-spacing: .05em; color: var(--magenta);
-  text-transform: uppercase; margin-bottom: 8px;
+  font-size: 13px; font-weight: 800; letter-spacing: .05em; line-height: 1.4; color: var(--magenta-ink);
+  text-transform: uppercase; margin: 0 0 8px;
 }
 .sec-head h2 {
   font-size: clamp(23px, 3.6vw, 33px); font-weight: 800;
   letter-spacing: -.032em; line-height: 1.28; color: var(--ink);
 }
-.sec-head p { margin-top: 12px; color: var(--ink-2); font-size: clamp(14.5px, 1.6vw, 16.5px); }
+.sec-head p:not(.sec-label) { margin-top: 12px; color: var(--ink-2); font-size: clamp(14.5px, 1.6vw, 16.5px); }
 
 /* ============================================================
    3-a. 세로 영상(릴스) — 첫 화면 바로 아래 (CFG.reel)
@@ -298,25 +388,34 @@ section.band.alt { background: var(--surface-2); border-block: 1px solid var(--r
   font-size: 15px; font-weight: 800; padding: 9px 16px; border-radius: 12px;
 }
 .hero-reel:hover { background: var(--lav-soft); }
+.hero-jump { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 12px; }
+.hero-jump a {
+  display: inline-flex; align-items: center; gap: 7px; text-decoration: none;
+  background: color-mix(in srgb, var(--surface) 82%, transparent); color: var(--ink);
+  border: 1px solid var(--rule); font-size: 14px; font-weight: 700; padding: 8px 14px; border-radius: 99px;
+}
+.hero-jump a:hover { border-color: var(--key); color: var(--key-ink); }
+.hero-jump svg { width: 15px; height: 15px; fill: var(--key-ink); flex: none; }
 section.band.reel { background: #14111C; color: #F2EFF6; border-bottom: 1px solid #2A2438; }
 .reel-grid { display: grid; grid-template-columns: minmax(0, 360px) minmax(0, 1fr); gap: clamp(24px, 5vw, 64px); align-items: center; }
 .reel-frame video {
   display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; background: #000;
   border-radius: 22px; box-shadow: 0 24px 60px rgba(0,0,0,.5); border: 1px solid rgba(255,255,255,.12);
 }
-.reel-body .sec-label { color: var(--magenta); }
-.reel-body h2 { font-size: clamp(24px, 3.6vw, 34px); font-weight: 800; letter-spacing: -.03em; line-height: 1.3; color: #FFFFFF; }
-.reel-body p { margin-top: 12px; color: #C6C0D2; font-size: clamp(14.5px, 1.6vw, 16.5px); max-width: 52ch; }
+.reel-body .sec-label { color: var(--magenta); }   /* 늘 어두운 띠 — 5.4:1 */
+.reel-body h2 { font-size: clamp(23px, 3.6vw, 33px); font-weight: 800; letter-spacing: -.032em; line-height: 1.28; color: #FFFFFF; }
+.reel-body p:not(.sec-label) { margin-top: 12px; color: #C6C0D2; font-size: clamp(14.5px, 1.6vw, 16.5px); max-width: 52ch; }
 .reel-body p a { color: #C9BEF3; text-underline-offset: 3px; }
 .reel-dl {
   display: inline-flex; align-items: center; gap: 10px; margin-top: 20px; text-decoration: none;
-  background: var(--magenta); color: #FFFFFF; font-weight: 800; font-size: 15px; padding: 11px 18px; border-radius: 12px;
+  background: #B72A6D; color: #FFFFFF; font-weight: 800; font-size: 15px; padding: 11px 18px; border-radius: 12px;
 }
-.reel-dl span { font-weight: 700; opacity: .85; }
+.reel-dl:hover { background: #A3245F; }
+.reel-dl span { font-weight: 600; padding-left: 10px; border-left: 1px solid rgba(255,255,255,.5); }
 @media (max-width: 760px) {
   .reel-grid { grid-template-columns: 1fr; justify-items: center; text-align: center; }
   .reel-frame { width: min(78vw, 340px); }
-  .reel-body p { margin-inline: auto; }
+  .reel-body p:not(.sec-label) { margin-inline: auto; }
 }
 
 /* ============================================================
@@ -325,7 +424,7 @@ section.band.reel { background: #14111C; color: #F2EFF6; border-bottom: 1px soli
 
 .hero-prep {
   display: inline-flex; align-items: center; gap: 8px; margin-top: 16px;
-  background: var(--key); color: #fff; text-decoration: none;
+  background: var(--key); color: var(--on-key); text-decoration: none;
   font-size: 15px; font-weight: 800; padding: 11px 18px; border-radius: 12px; box-shadow: var(--shadow-1);
 }
 .hero-prep:hover { background: var(--key-deep); }
@@ -343,7 +442,7 @@ section.band.prep {
 }
 .prep-step > div { flex: 1; min-width: 0; }
 .prep-no {
-  flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--key); color: #fff;
+  flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--key); color: var(--on-key);
   display: grid; place-items: center; font-size: 15px; font-weight: 800;
 }
 .prep-step h3 { margin: 4px 0 8px; font-size: 17px; font-weight: 800; letter-spacing: -.02em; color: var(--ink); }
@@ -370,14 +469,22 @@ section.band.prep {
 .prep-check pre code { background: none; border: 0; padding: 0; color: inherit; font-size: 14px; line-height: 1.8; }
 .prep-check .prep-note { font-size: 13.5px; color: var(--ink-3); }
 .prep-extra { margin-top: 16px; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .hero-prep,
-  :root:not([data-theme="light"]) .prep-no { color: #17122A; }
-}
 
 /* ============================================================
    4. 오늘의 여정
    ============================================================ */
+
+/* --pc는 카드마다 인라인으로 붙은 장 색이다. 글씨에는 --pc-ink를 쓴다:
+   라이트에선 그대로, 다크에선 흰색과 55:45로 섞어 어두운 카드 위에서도 4.5:1을 넘긴다. */
+.jcard, .thumb { --pc-ink: var(--pc, var(--key)); --pc-on: #fff; }
+:root[data-theme="dark"] :is(.jcard, .thumb) {
+  --pc-ink: color-mix(in srgb, var(--pc, var(--key)) 55%, #fff); --pc-on: #17122A;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) :is(.jcard, .thumb) {
+    --pc-ink: color-mix(in srgb, var(--pc, var(--key)) 55%, #fff); --pc-on: #17122A;
+  }
+}
 
 .journey { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); }
 .jcard {
@@ -396,13 +503,13 @@ section.band.prep {
 .jcard > * { position: relative; z-index: 1; }
 .jcard .jlabel {
   font-size: 12.5px; font-weight: 800; letter-spacing: .04em;
-  color: var(--pc, var(--key)); margin-bottom: 9px;
+  color: var(--pc-ink); margin-bottom: 9px;
 }
 .jcard h3 { font-size: 17.5px; font-weight: 800; letter-spacing: -.028em; line-height: 1.38; }
 .jcard p { margin-top: 9px; font-size: 14px; color: var(--ink-2); line-height: 1.62; }
 .jcard .jfoot {
   margin-top: auto; padding-top: 14px; font-size: 13px; font-weight: 700;
-  color: var(--pc, var(--key)); display: flex; align-items: center; gap: 6px;
+  color: var(--pc-ink); display: flex; align-items: center; gap: 6px;
 }
 
 /* ============================================================
@@ -410,7 +517,7 @@ section.band.prep {
    ============================================================ */
 
 .tabs {
-  position: sticky; top: 58px; z-index: 40;
+  position: sticky; top: var(--topbar-h); z-index: 40;
   display: flex; gap: 7px; overflow-x: auto; padding: 12px 0;
   margin-bottom: 20px; background: var(--paper);
   scrollbar-width: none; -ms-overflow-style: none;
@@ -423,10 +530,7 @@ section.band.alt .tabs { background: var(--surface-2); }
   border: 1px solid var(--rule); background: var(--surface); color: var(--ink-2);
 }
 .tab:hover { border-color: var(--key); color: var(--key); }
-.tab[aria-selected="true"] { background: var(--key); border-color: var(--key); color: #fff; }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .tab[aria-selected="true"] { color: #17122A; }
-}
+.tab[aria-selected="true"] { background: var(--key); border-color: var(--key); color: var(--on-key); }
 
 .grid {
   display: grid; gap: 16px;
@@ -449,12 +553,9 @@ section.band.alt .tabs { background: var(--surface-2); }
 .thumb:hover img { transform: translateY(-3px); box-shadow: var(--shadow-2); border-color: var(--key); }
 .thumb figcaption { display: flex; gap: 8px; align-items: flex-start; padding: 0 2px; }
 .thumb .num {
-  flex: none; font-size: 11.5px; font-weight: 800; color: #fff;
-  background: var(--pc, var(--key)); border-radius: 5px;
+  flex: none; font-size: 11.5px; font-weight: 800; color: var(--pc-on);
+  background: var(--pc-ink); border-radius: 5px;
   padding: 2px 6px; margin-top: 2px; min-width: 26px; text-align: center;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .thumb .num { color: #17122A; }
 }
 .thumb .cap {
   font-size: 13px; line-height: 1.5; color: var(--ink-2); font-weight: 600;
@@ -465,15 +566,13 @@ section.band.alt .tabs { background: var(--surface-2); }
 @media (max-width: 620px) { .thumb .cap { font-size: 12px; -webkit-line-clamp: 3; } }
 @media (max-width: 400px) { .thumb .cap { -webkit-line-clamp: 4; } }
 
-.gallery-empty { color: var(--ink-3); padding: 30px 0; }
-
 /* ============================================================
    6. 라이트박스
    ============================================================ */
 
 .lb {
   position: fixed; inset: 0; z-index: 100; display: none;
-  background: rgba(14,10,22,.93);
+  background: rgba(14,10,22,.97);   /* 뒤 페이지 글씨가 비쳐 슬라이드를 방해하지 않게 */
   padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
 }
 .lb[open], .lb.is-open { display: grid; grid-template-rows: auto minmax(0, 1fr) auto; grid-template-columns: minmax(0, 1fr); }
@@ -487,7 +586,16 @@ section.band.alt .tabs { background: var(--surface-2); }
   margin-left: auto; flex: none; background: rgba(255,255,255,.13); border: 0; color: #fff;
   width: 38px; height: 38px; border-radius: 10px; font-size: 20px; cursor: pointer; line-height: 1;
 }
-.lb-close:hover { background: rgba(255,255,255,.26); }
+.lb-close:hover, .lb-tool:hover { background: rgba(255,255,255,.26); }
+.lb-tool {
+  flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 10px; cursor: pointer;
+  background: rgba(255,255,255,.13); border: 0; color: #fff;
+}
+.lb-tool + .lb-close { margin-left: 0; }
+.lb-tool svg { width: 18px; height: 18px; fill: currentColor; }
+.lb-tool[aria-pressed="true"] .i-fs-on, .lb-tool .i-fs-off { display: none; }
+.lb-tool[aria-pressed="true"] .i-fs-off { display: block; }
+.lb-count .jump { color: #F1ED65; }
 .lb-stage {
   position: relative; display: flex; align-items: center; justify-content: center;
   padding: 0 64px; min-height: 0; min-width: 0;
@@ -510,18 +618,42 @@ section.band.alt .tabs { background: var(--surface-2); }
   padding: 14px 16px calc(14px + env(safe-area-inset-bottom));
 }
 .lb-foot a, .lb-foot button {
+  display: inline-flex; align-items: center;
   font-family: inherit; font-size: 13.5px; font-weight: 700; cursor: pointer;
   text-decoration: none; padding: 9px 16px; border-radius: 10px;
   background: rgba(255,255,255,.14); color: #fff; border: 0;
 }
 .lb-foot a:hover, .lb-foot button:hover { background: rgba(255,255,255,.28); }
-/* 폰: 화살표가 슬라이드 가장자리를 가리지 않도록 무대 아래쪽 빈 곳으로 내린다 */
-@media (max-width: 620px) {
-  .lb-top { padding: 10px 12px; gap: 10px; }
+.lb-note, .lb-keys { flex: 1 0 100%; text-align: center; font-size: 12.5px; line-height: 1.5; color: rgba(255,255,255,.78); }
+.lb-note { color: #F1ED65; }
+.lb-keys { display: none; }
+@media (hover: hover) and (pointer: fine) and (min-width: 900px) { .lb-keys { display: block; } }
+.lb-keys kbd { font-family: inherit; font-weight: 700; color: #fff; }
+/* 폰과 세로로 든 태블릿: 화살표가 슬라이드 가장자리를 가리지 않도록 무대 아래쪽 빈 곳으로 내린다.
+   세로 화면은 슬라이드 위아래가 남으므로, 좌우 64px 여백을 걷어 슬라이드를 가로로 꽉 채운다. */
+@media (max-width: 620px), (max-width: 1100px) and (orientation: portrait) {
   .lb-stage { padding: 0 8px; }
   .lb-nav { width: 44px; height: 44px; top: auto; bottom: 10px; transform: none; }
+}
+/* 가로로 든 태블릿·작은 노트북: 여백만 조금 줄인다 */
+@media (min-width: 621px) and (max-width: 1100px) and (orientation: landscape) {
+  .lb-stage { padding: 0 56px; }
+  .lb-nav { width: 44px; height: 44px; }
+  .lb-prev { left: 6px; } .lb-next { right: 6px; }
+}
+@media (max-width: 620px) {
+  .lb-top { padding: 10px 12px; gap: 10px; }
   .lb-foot { gap: 8px; padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
   .lb-foot a, .lb-foot button { padding: 9px 12px; font-size: 13px; }
+}
+
+/* 폰·터치 화면: 누르는 것은 모두 44px 이상 */
+@media (max-width: 720px), (pointer: coarse) {
+  .qr-btn, .qr-actions button, .tab, .print-btn, .qr-full .close, .hero-jump a, .hero-ctas a, .reel-dl,
+  .lb-foot a, .lb-foot button, .qr-setup input { min-height: 44px; }
+  .theme-btn, .lb-close, .lb-tool { width: 44px; height: 44px; }
+  .tab { display: inline-flex; align-items: center; }
+  .qr-setup summary { min-height: 44px; display: flex; align-items: center; justify-content: center; gap: 4px; }
 }
 
 /* QR 전체화면 (프로젝터용) */
@@ -567,61 +699,12 @@ section.band.alt .tabs { background: var(--surface-2); }
 .dl .sz { flex: none; font-size: 13px; font-weight: 700; color: var(--ink-3); }
 
 /* ============================================================
-   8. 책 소개
-   ============================================================ */
-
-.book {
-  display: grid; grid-template-columns: minmax(0, 250px) minmax(0, 1fr);
-  gap: clamp(24px, 4vw, 48px); align-items: start;
-}
-@media (max-width: 760px) { .book { grid-template-columns: 1fr; justify-items: center; text-align: center; } }
-
-.book-cover {
-  border-radius: 6px; box-shadow: var(--shadow-3); width: 100%; max-width: 250px;
-  border: 1px solid var(--rule);
-}
-.book-body h3 {
-  font-size: clamp(20px, 3vw, 27px); font-weight: 800; letter-spacing: -.032em; line-height: 1.35;
-}
-.book-body .by { margin-top: 10px; font-size: 15px; color: var(--ink-2); font-weight: 600; }
-.book-body .bib { margin-top: 6px; font-size: 14px; color: var(--ink-3); }
-.book-body .blurb { margin-top: 18px; font-size: 15.5px; color: var(--ink-2); max-width: 54ch; }
-@media (max-width: 760px) { .book-body .blurb { margin-inline: auto; } }
-
-.book-points { margin-top: 18px; display: grid; gap: 8px; list-style: none; }
-.book-points li {
-  font-size: 14.5px; color: var(--ink-2); padding-left: 25px; position: relative; text-align: left;
-}
-.book-points li::before {
-  content: ""; position: absolute; left: 4px; top: .62em;
-  width: 8px; height: 8px; border-radius: 2px; background: var(--highlight);
-  box-shadow: inset 0 0 0 1px rgba(35,24,21,.12);
-}
-
-.buy { margin-top: 24px; display: flex; flex-wrap: wrap; gap: 9px; }
-@media (max-width: 760px) { .buy { justify-content: center; } }
-.buy a {
-  font-size: 14px; font-weight: 700; text-decoration: none;
-  padding: 11px 19px; border-radius: 11px;
-  background: var(--surface); border: 1px solid var(--rule); color: var(--ink-2);
-}
-.buy a:hover { border-color: var(--key); color: var(--key); }
-.buy a.primary { background: var(--key); border-color: var(--key); color: #fff; }
-.buy a.primary:hover { background: var(--key-deep); }
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .buy a.primary { color: #17122A; }
-}
-
-/* ============================================================
-   9. 푸터
+   8. 푸터
    ============================================================ */
 
 footer.foot {
-  background: var(--ink); color: rgba(255,255,255,.72);
+  background: var(--foot-bg); color: rgba(255,255,255,.72);
   padding: clamp(36px, 5vw, 56px) 0 clamp(30px, 4vw, 44px); font-size: 14px;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) footer.foot { background: #0C0914; }
 }
 footer.foot .frow {
   display: flex; flex-wrap: wrap; gap: 18px 32px; justify-content: space-between; align-items: flex-start;
@@ -640,21 +723,28 @@ footer.foot .fine {
 .print-btn:hover { background: rgba(255,255,255,.22); }
 
 /* ============================================================
-   10. 인쇄 — 메뉴·버튼·애니메이션을 걷어내고 A4로
+   9. 인쇄 — 메뉴·버튼·애니메이션을 걷어내고 A4로
    ============================================================ */
 
 @media print {
   @page { size: A4; margin: 14mm; }
+  /* 화면이 어둡게 설정돼 있어도 종이에는 밝은 색으로 — 다크 토큰을 덮는다 */
+  :root:root {
+    --lav: #C8C1E0; --lav-soft: #EFEEF6; --key: #6256A2; --key-deep: #4A3E8F; --key-ink: #6256A2;
+    --magenta-ink: #B72A6D; --on-key: #FFFFFF; --ink: #231815; --ink-2: #55504E; --ink-3: #6A655F;
+    --paper: #FFFFFF; --surface: #FFFFFF; --surface-2: #F4F2F8; --rule: #E3E0EC; color-scheme: light;
+  }
+  :root:root :is(.jcard, .thumb) { --pc-ink: var(--pc, var(--key)); --pc-on: #fff; }
   html { scroll-padding-top: 0; }
   body { background: #fff; color: #000; font-size: 10.5pt; line-height: 1.6; }
-  .topbar, .tabs, .qr-actions, .qr-msg, .qr-setup, .lb, .qr-full, .print-btn, .skip { display: none !important; }
+  .topbar, .tabs, .qr-actions, .qr-msg, .qr-setup, .lb, .qr-full, .print-btn, .skip, .ext { display: none !important; }
   .hero { background: #fff !important; border-bottom: 1px solid #ccc; padding: 0 0 12mm; }
   section.band { padding: 8mm 0; break-inside: auto; }
   section.band.alt { background: #fff; border: 0; }
-  .jcard, .dl, .thumb, .book { break-inside: avoid; }
+  .jcard, .dl, .thumb { break-inside: avoid; }
   section.band.prep { background: #fff; border: 0; }
   section.band.reel, .hero-ctas .hero-reel { display: none; }
-  .hero-prep { display: none; }
+  .hero-prep, .hero-jump { display: none; }
   .prep-step, .prep-check { break-inside: avoid; box-shadow: none; }
   .jcard:hover { transform: none; box-shadow: none; }
   .grid { grid-template-columns: repeat(3, 1fr); gap: 4mm; }
@@ -676,26 +766,33 @@ footer.foot .fine {
 </head>
 <body>
 
+<a class="skip" href="#main">본문으로 건너뛰기</a>
 <a class="skip" href="#downloads">자료 받기로 건너뛰기</a>
 
 <header class="topbar">
   <div class="wrap">
     <span class="topbar-title">3회차</span>
     <nav class="topbar-nav" aria-label="바로가기">
-        <a href="#prep">사전 준비</a>
-        <a href="#reel">30초 영상</a>
-        <a href="#journey" class="opt">오늘의 여정</a>
-        <a href="#slides" class="opt">슬라이드</a>
-        <a href="#downloads" class="opt">자료 받기</a>
+        <a href="#prep"><span class="nav-long">사전 </span>준비</a>
+        <a href="#reel"><span class="nav-long">30초 </span>영상</a>
+        <a href="#journey"><span class="nav-long">오늘의 </span>여정</a>
+        <a href="#slides">슬라이드</a>
+        <a href="#downloads">자료<span class="nav-long"> 받기</span></a>
+    </nav>
+    <div class="topbar-tools">
+        <button class="theme-btn" id="themeBtn" type="button" aria-label="어두운 화면으로 바꾸기" hidden>
+          <svg class="i-moon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20.7 14.6A8.5 8.5 0 0 1 9.4 3.3a.6.6 0 0 0-.8-.7A9.5 9.5 0 1 0 21.4 15.4a.6.6 0 0 0-.7-.8z"/></svg>
+          <svg class="i-sun" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zm0-5a1 1 0 0 1 1 1v2a1 1 0 1 1-2 0V3a1 1 0 0 1 1-1zm0 17a1 1 0 0 1 1 1v1a1 1 0 1 1-2 0v-1a1 1 0 0 1 1-1zM3 11h2a1 1 0 1 1 0 2H3a1 1 0 1 1 0-2zm16 0h2a1 1 0 1 1 0 2h-2a1 1 0 1 1 0-2zM5.6 4.2l1.4 1.4a1 1 0 0 1-1.4 1.4L4.2 5.6a1 1 0 0 1 1.4-1.4zm12.8 12.8 1.4 1.4a1 1 0 0 1-1.4 1.4L17 18.4a1 1 0 0 1 1.4-1.4zM19.8 5.6 18.4 7A1 1 0 0 1 17 5.6l1.4-1.4a1 1 0 0 1 1.4 1.4zM7 18.4l-1.4 1.4a1 1 0 0 1-1.4-1.4L5.6 17A1 1 0 0 1 7 18.4z"/></svg>
+        </button>
         <button class="qr-btn" data-qr-open type="button">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3h8v8H3V3zm2 2v4h4V5H5zm8-2h8v8h-8V3zm2 2v4h4V5h-4zM3 13h8v8H3v-8zm2 2v4h4v-4H5zm8-2h3v3h-3v-3zm5 0h3v3h-3v-3zm-5 5h3v3h-3v-3zm5 0h3v3h-3v-3z"/></svg>
           QR 띄우기
         </button>
-    </nav>
+    </div>
   </div>
 </header>
 
-<main>
+<main id="main" tabindex="-1">
 <section class="hero">
   <div class="wrap hero-grid">
     <div>
@@ -709,6 +806,10 @@ footer.foot .fine {
         </div>
       <p class="hero-note">강의 교안 PDF를 내려받거나 교재 웹북을 열고, 82장 슬라이드를 장별로 살펴볼 수 있습니다.</p>
       <div class="hero-ctas"><a class="hero-prep" href="#prep">강의 전 준비 안내 보기 <span aria-hidden="true">↓</span></a><a class="hero-reel" href="#reel"><span aria-hidden="true">▶</span> 30초 영상 보기</a></div>
+      <nav class="hero-jump" aria-label="자료 바로 가기">
+        <a href="#slides"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z"/></svg>슬라이드 82장 보기</a>
+        <a href="#downloads"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 3h2v9.6l3.3-3.3 1.4 1.4L12 16.4l-5.7-5.7 1.4-1.4 3.3 3.3V3zM4 18h16v2H4v-2z"/></svg>교안 PDF·자료 받기</a>
+      </nav>
     </div>
 
     <aside class="qr-card">
@@ -739,7 +840,7 @@ footer.foot .fine {
     <div class="reel-body">
       <p class="sec-label">30-SECOND REEL</p>
       <h2>30초로 보는 오늘 강의</h2>
-      <p>같은 설명을 매번 처음부터 하던 일을 문제 정의서 한 장, SKILL.md 한 장, 주소 하나로 바꾸는 과정을 30초에 담았습니다. 교재 전체는 <a href="https://claude-github-workflow.vercel.app/" target="_blank" rel="noopener">웹북</a>에서 읽을 수 있습니다.</p>
+      <p>같은 설명을 매번 처음부터 하던 일을 문제 정의서 한 장, SKILL.md 한 장, 주소 하나로 바꾸는 과정을 30초에 담았습니다. 교재 전체는 <a href="https://claude-github-workflow.vercel.app/" target="_blank" rel="noopener">웹북&#8288;<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (새 탭에서 열림)</span></a>에서 읽을 수 있습니다.</p>
       <a class="reel-dl" href="media/justvuild03-lecture-reel-share.mp4" download>영상 내려받기 (MP4) <span>4.2MB</span></a>
     </div>
   </div>
@@ -763,7 +864,7 @@ footer.foot .fine {
         <span class="prep-no" aria-hidden="true">2</span>
         <div>
           <h3>VS Code와 Node.js 설치 <small>무료</small></h3>
-          <ul><li>VS Code: <a href="https://code.visualstudio.com/" target="_blank" rel="noopener">code.visualstudio.com</a></li><li>Node.js: <a href="https://nodejs.org/" target="_blank" rel="noopener">nodejs.org</a>에서 LTS 버전</li><li>Node.js를 설치한 뒤에는 VS Code를 완전히 닫았다가 다시 여십시오.</li></ul>
+          <ul><li>VS Code: <a href="https://code.visualstudio.com/" target="_blank" rel="noopener">code.visualstudio.com&#8288;<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (새 탭에서 열림)</span></a></li><li>Node.js: <a href="https://nodejs.org/" target="_blank" rel="noopener">nodejs.org&#8288;<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (새 탭에서 열림)</span></a>에서 LTS 버전</li><li>Node.js를 설치한 뒤에는 VS Code를 완전히 닫았다가 다시 여십시오.</li></ul>
         </div>
       </li>
       <li class="prep-step">
@@ -777,7 +878,7 @@ footer.foot .fine {
         <span class="prep-no" aria-hidden="true">4</span>
         <div>
           <h3>GitHub 계정과 GitHub Desktop <small>무료</small></h3>
-          <ul><li>계정이 없으면 <a href="https://github.com/" target="_blank" rel="noopener">github.com</a>에서 가입하시고, 있으면 로그인되는지 확인해 주십시오.</li><li>내 사용자 이름(아이디)을 적어 두십시오. 6장에서 만드는 웹 주소의 앞부분이 됩니다.</li><li><a href="https://desktop.github.com/" target="_blank" rel="noopener">desktop.github.com</a>에서 GitHub Desktop을 설치하고 로그인해 둡니다.</li><li>Windows: [File] → [Options] → [Accounts] → [Sign Into GitHub.com]</li><li>Mac: [GitHub Desktop] → [Settings] → [Accounts] → [Sign Into GitHub.com]</li><li>새 기기에서 로그인하면 인증 번호가 메일로 올 수 있습니다. 가입한 메일함을 바로 열 수 있게 해 두십시오.</li></ul>
+          <ul><li>계정이 없으면 <a href="https://github.com/" target="_blank" rel="noopener">github.com&#8288;<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (새 탭에서 열림)</span></a>에서 가입하시고, 있으면 로그인되는지 확인해 주십시오.</li><li>내 사용자 이름(아이디)을 적어 두십시오. 6장에서 만드는 웹 주소의 앞부분이 됩니다.</li><li><a href="https://desktop.github.com/" target="_blank" rel="noopener">desktop.github.com&#8288;<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (새 탭에서 열림)</span></a>에서 GitHub Desktop을 설치하고 로그인해 둡니다.</li><li>Windows: [File] → [Options] → [Accounts] → [Sign Into GitHub.com]</li><li>Mac: [GitHub Desktop] → [Settings] → [Accounts] → [Sign Into GitHub.com]</li><li>새 기기에서 로그인하면 인증 번호가 메일로 올 수 있습니다. 가입한 메일함을 바로 열 수 있게 해 두십시오.</li></ul>
         </div>
       </li>
       <li class="prep-step">
@@ -796,7 +897,7 @@ claude --version</code></pre>
       <p class="prep-note">안티그라비티로 참여하시면 첫 줄만 확인하시면 됩니다.</p>
     </div>
     <ul class="prep-extra">
-      <li>교재 웹북 <a href="https://claude-github-workflow.vercel.app/" target="_blank" rel="noopener">claude-github-workflow.vercel.app</a>의 부록 A(명령어 모음), 부록 B(자주 막히는 지점), 부록 C(준비물과 90분 진행표)를 미리 보시면 도움이 됩니다.</li>
+      <li>교재 웹북 <a href="https://claude-github-workflow.vercel.app/" target="_blank" rel="noopener">claude-github-workflow.vercel.app&#8288;<span class="ext" aria-hidden="true">↗</span><span class="sr-only"> (새 탭에서 열림)</span></a>의 부록 A(명령어 모음), 부록 B(자주 막히는 지점), 부록 C(준비물과 90분 진행표)를 미리 보시면 도움이 됩니다.</li>
       <li>[선택] 매주 되풀이하는 업무 세 가지를 떠올려 오시면 1장 활동에서 바로 점수를 매겨 볼 수 있습니다.</li>
       <li>강의 중 실습이 늦어지면 채팅창에 남겨 주십시오. 3~5장은 화면을 보며 듣는 시간이라 그사이에 따라잡으실 수 있습니다. 강의가 끝난 뒤 교재 2장부터 다시 하셔도 설치만 되어 있으면 40분이면 두 실습을 마칠 수 있습니다.</li>
     </ul>
@@ -805,9 +906,8 @@ claude --version</code></pre>
 <section class="band" id="journey">
   <div class="wrap">
     <div class="sec-head">
-      
+      <p class="sec-label">TODAY'S JOURNEY</p>
       <h2>오늘의 여정</h2>
-      
     </div>
     <div class="journey">
     <a class="jcard" href="#slides" data-jump="opening" style="--pc:#6256A2">
@@ -879,9 +979,8 @@ claude --version</code></pre>
 <section class="band alt" id="slides">
   <div class="wrap">
     <div class="sec-head">
-      
+      <p class="sec-label">SLIDES</p>
       <h2>강의 슬라이드</h2>
-      
     </div>
     <div class="tabs" role="tablist" aria-label="파트 고르기">
       <button class="tab" type="button" data-part="all" aria-selected="true">전체 82장</button>
@@ -1476,9 +1575,8 @@ claude --version</code></pre>
 <section class="band" id="downloads">
   <div class="wrap">
     <div class="sec-head">
-      
+      <p class="sec-label">DOWNLOADS</p>
       <h2>자료 받기</h2>
-      
     </div>
     <div class="dl-list">
     <a class="dl" href="pdf/justvuild-03-lecture.pdf" download>
@@ -1489,7 +1587,7 @@ claude --version</code></pre>
     <a class="dl" href="https://claude-github-workflow.vercel.app/" target="_blank" rel="noopener">
       <span class="ic" aria-hidden="true">WEB</span>
       <span class="t"><b>강의 교재 웹북</b><span>서문부터 부록까지 브라우저에서 읽기</span></span>
-      <span class="sz">열기 ↗</span>
+      <span class="sz">열기 ↗</span><span class="sr-only"> (새 탭에서 열림)</span>
     </a>
     </div>
   </div>
@@ -1514,19 +1612,25 @@ claude --version</code></pre>
 <!-- 라이트박스 -->
 <div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="슬라이드 크게 보기">
   <div class="lb-top">
-    <span class="lb-count" id="lbCount"></span>
+    <span class="lb-count" id="lbCount" aria-live="polite"></span>
     <span class="lb-title" id="lbTitle"></span>
-    <button class="lb-close" id="lbClose" aria-label="닫기">✕</button>
+    <button class="lb-tool" id="lbFull" type="button" aria-label="전체 화면" aria-pressed="false" hidden>
+      <svg class="i-fs-on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6v2H6v4H4V4zm10 0h6v6h-2V6h-4V4zM4 14h2v4h4v2H4v-6zm14 0h2v6h-6v-2h4v-4z"/></svg>
+      <svg class="i-fs-off" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 4h2v6H4V8h4V4zm6 0h2v4h4v2h-6V4zM4 14h6v6H8v-4H4v-2zm10 0h6v2h-4v4h-2v-6z"/></svg>
+    </button>
+    <button class="lb-close" id="lbClose" type="button" aria-label="닫기">✕</button>
   </div>
   <div class="lb-stage" id="lbStage">
-    <button class="lb-nav lb-prev" id="lbPrev" aria-label="이전 슬라이드">‹</button>
+    <button class="lb-nav lb-prev" id="lbPrev" type="button" aria-label="이전 슬라이드">‹</button>
     <img id="lbImg" alt="">
-    <button class="lb-nav lb-next" id="lbNext" aria-label="다음 슬라이드">›</button>
+    <button class="lb-nav lb-next" id="lbNext" type="button" aria-label="다음 슬라이드">›</button>
   </div>
   <div class="lb-foot">
     <a id="lbOpen" href="#" target="_blank" rel="noopener">이미지 새 탭에서 열기</a>
     <a id="lbPdf" href="#" target="_blank" rel="noopener">PDF에서 이 쪽 열기</a>
     <a id="lbPdfAll" href="#" download>전체 PDF 받기</a>
+    <p class="lb-note" id="lbNote" hidden></p>
+    <p class="lb-keys"><kbd>←</kbd> <kbd>→</kbd> 넘기기 · 숫자 + <kbd>Enter</kbd> 그 장으로 · <kbd>F</kbd> 전체 화면 · <kbd>Esc</kbd> 닫기</p>
   </div>
 </div>
 
@@ -1537,7 +1641,7 @@ claude --version</code></pre>
     <p>폰 카메라를 QR에 비추기만 하면 됩니다. 앱은 필요 없습니다.</p>
     <div class="big" id="qrBig"></div>
     <div class="u" id="qrBigUrl"></div>
-    <button class="close" id="qrFullClose">닫기 (Esc)</button>
+    <button class="close" id="qrFullClose" type="button">닫기 (Esc)</button>
   </div>
 </div>
 
@@ -1668,21 +1772,24 @@ claude --version</code></pre>
      닫히면 연 자리로 포커스를 돌려준다. Tab은 안에서만 돈다.
      -------------------------------------------------------- */
 
+  /* 창은 한 번에 하나만 연다(라이트박스를 열 때 QR 창이 열려 있으면 먼저 닫는다).
+     그래도 안전하도록, 닫을 때는 이 창이 직접 inert를 건 요소만 풀어 준다. */
   function modalOpen(dlg, first) {
-    var back = document.activeElement;
+    var st = { back: document.activeElement, made: [] };
     Array.prototype.forEach.call(document.body.children, function (c) {
-      if (c !== dlg && c.tagName !== "SCRIPT") c.setAttribute("inert", "");
+      if (c !== dlg && c.tagName !== "SCRIPT" && !c.hasAttribute("inert")) {
+        c.setAttribute("inert", ""); st.made.push(c);
+      }
     });
     document.body.style.overflow = "hidden";
     first.focus();
-    return back;
+    return st;
   }
 
-  function modalClose(back) {
-    Array.prototype.forEach.call(document.querySelectorAll("body > [inert]"), function (c) {
-      c.removeAttribute("inert");
-    });
-    document.body.style.overflow = "";
+  function modalClose(st) {
+    st.made.forEach(function (c) { c.removeAttribute("inert"); });
+    if (!document.querySelector(".lb.is-open, .qr-full.is-open")) document.body.style.overflow = "";
+    var back = st.back;
     if (back && back !== document.body && back.focus && document.contains(back)) back.focus();
   }
 
@@ -1703,6 +1810,7 @@ claude --version</code></pre>
   var qrBack = null;
   function openQrFull() {
     if (qrFull.classList.contains("is-open")) return;
+    if (lb.classList.contains("is-open")) closeLb();
     qrFull.classList.add("is-open");
     qrBack = modalOpen(qrFull, document.getElementById("qrFullClose"));
   }
@@ -1780,8 +1888,13 @@ claude --version</code></pre>
   var lbPdf   = document.getElementById("lbPdf");
   var lbPdfAll = document.getElementById("lbPdfAll");
   var lbClose = document.getElementById("lbClose");
-  var lastFocus = null;
+  var lbFull  = document.getElementById("lbFull");
+  var lbNote  = document.getElementById("lbNote");
+  var lbState = null;
   var prevHash = "";
+  /* iOS·iPadOS 사파리는 PDF 주소의 #page=N을 무시하고 첫 쪽부터 연다 */
+  var IOS = /iP(hone|od|ad)/.test(navigator.userAgent) ||
+            (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
   var cursor = 0;
   var SLIDE_HASH = /^#s(\d+)$/;
 
@@ -1815,28 +1928,71 @@ claude --version</code></pre>
     }
     /* 슬라이드 N은 교안 PDF의 N쪽과 같다 */
     if (s.pdf) {
-      lbPdf.href = s.pdf + "#page=" + s.n; lbPdf.textContent = "PDF " + s.n + "쪽 열기";
+      lbPdf.href = s.pdf + "#page=" + s.n;
+      lbPdf.innerHTML = "PDF " + s.n + "쪽 열기<span class=\"sr-only\"> (새 탭에서 열림)</span>";
       lbPdfAll.href = s.pdf; lbPdf.style.display = lbPdfAll.style.display = "";
-    } else { lbPdf.style.display = lbPdfAll.style.display = "none"; }
+      if (IOS) {
+        lbNote.textContent = "아이폰·아이패드에서는 PDF가 첫 쪽부터 열립니다. " + s.n + "쪽까지 넘겨 주세요.";
+        lbNote.hidden = false;
+      }
+    } else { lbPdf.style.display = lbPdfAll.style.display = "none"; lbNote.hidden = true; }
     if (lb.classList.contains("is-open")) setHash("#s" + s.n);
   }
 
   function openLb(i) {
+    if (qrFull.classList.contains("is-open")) closeQrFull();
     if (!SLIDE_HASH.test(location.hash)) prevHash = location.hash;
     lb.classList.add("is-open");
-    lastFocus = modalOpen(lb, lbClose);
+    lbState = modalOpen(lb, lbClose);
     show(i);
   }
 
   function closeLb() {
     if (!lb.classList.contains("is-open")) return;
+    if (document.fullscreenElement === lb && document.exitFullscreen) document.exitFullscreen().catch(function () {});
+    clearJump();
     lb.classList.remove("is-open");
     lbImg.removeAttribute("src");
     if (SLIDE_HASH.test(location.hash)) setHash(prevHash);
     /* #s12 주소로 바로 들어온 경우엔 돌아갈 썸네일이 없으니 지금 장의 썸네일로 */
-    if (!lastFocus || lastFocus === document.body) lastFocus = visible[cursor];
-    modalClose(lastFocus);
+    if (!lbState.back || lbState.back === document.body) lbState.back = visible[cursor];
+    modalClose(lbState);
   }
+
+  /* 발표자용 — 숫자를 누르고 Enter면 그 장으로(걸러 보는 중이어도 전체에서 찾는다) */
+  var jumpBuf = "", jumpTimer = 0;
+  function clearJump() {
+    if (!jumpBuf) return;
+    jumpBuf = ""; clearTimeout(jumpTimer);
+    if (lb.classList.contains("is-open")) show(cursor);
+  }
+  function typeJump(d) {
+    jumpBuf = (jumpBuf + d).slice(-String(SLIDES.length).length);
+    lbCount.innerHTML = "<span class=\"jump\">→ " + jumpBuf + "번 장으로 (Enter)</span>";
+    clearTimeout(jumpTimer);
+    jumpTimer = setTimeout(clearJump, 2500);
+  }
+  function goJump() {
+    var n = parseInt(jumpBuf, 10), fig = figures[n - 1];
+    jumpBuf = ""; clearTimeout(jumpTimer);
+    if (fig && visible.indexOf(fig) < 0) applyFilter("all");
+    show(fig ? visible.indexOf(fig) : cursor);
+  }
+
+  /* 프로젝터에서 슬라이드만 화면 가득 — 지원하지 않는 브라우저(아이폰 등)에선 버튼을 숨겨 둔다 */
+  var canFs = !!(document.fullscreenEnabled && lb.requestFullscreen);
+  if (canFs) lbFull.hidden = false;
+  function toggleFs() {
+    if (!canFs) return;
+    if (document.fullscreenElement) document.exitFullscreen().catch(function () {});
+    else lb.requestFullscreen().catch(function () {});
+  }
+  lbFull.addEventListener("click", toggleFs);
+  document.addEventListener("fullscreenchange", function () {
+    var on = document.fullscreenElement === lb;
+    lbFull.setAttribute("aria-pressed", String(on));
+    lbFull.setAttribute("aria-label", on ? "전체 화면 끝내기" : "전체 화면");
+  });
 
   /* 주소의 #s12 → 그 장을 연다. 다른 파트에 숨어 있으면 전체 보기로 돌린다. */
   function openFromHash() {
@@ -1883,8 +2039,13 @@ claude --version</code></pre>
       return;
     }
     if (lb.classList.contains("is-open")) {
-      if (e.key === "Escape") closeLb();
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (/^[0-9]$/.test(e.key)) { e.preventDefault(); typeJump(e.key); }
+      else if (e.key === "Enter" && jumpBuf) { e.preventDefault(); goJump(); }
+      else if (e.key === "Backspace" && jumpBuf) { e.preventDefault(); clearJump(); }
+      else if (e.key === "Escape") closeLb();
       else if (e.key === "Tab") trapTab(e, lb);
+      else if (e.key === "f" || e.key === "F" || e.key === "ㄹ") { e.preventDefault(); toggleFs(); }
       /* 발표용 리모컨(클리커)은 대부분 PageDown / PageUp을 보낸다 */
       else if (e.key === "ArrowRight" || e.key === " " || e.key === "PageDown") { e.preventDefault(); show(cursor + 1); }
       else if (e.key === "ArrowLeft" || e.key === "PageUp") { e.preventDefault(); show(cursor - 1); }
@@ -1902,6 +2063,40 @@ claude --version</code></pre>
 
   var printBtn = document.getElementById("printBtn");
   if (printBtn) printBtn.addEventListener("click", function () { window.print(); });
+
+  /* --------------------------------------------------------
+     밝게 / 어둡게 — 처음엔 기기 설정을 따른다. 버튼으로 바꾸면 그 값을 기억하고,
+     바꾼 결과가 기기 설정과 같아지면 기억을 지워 다시 기기 설정을 따른다.
+     -------------------------------------------------------- */
+  var THEME_KEY = "lecture-theme";
+  var themeBtn = document.getElementById("themeBtn");
+  var darkMq = window.matchMedia ? window.matchMedia("(prefers-color-scheme: dark)") : null;
+  var root = document.documentElement;
+  function systemTheme() { return darkMq && darkMq.matches ? "dark" : "light"; }
+  function nowTheme() { return root.dataset.theme || systemTheme(); }
+  function syncThemeBtn() {
+    var dark = nowTheme() === "dark";
+    var label = dark ? "밝은 화면으로 바꾸기" : "어두운 화면으로 바꾸기";
+    themeBtn.dataset.mode = dark ? "dark" : "light";
+    themeBtn.setAttribute("aria-label", label);
+    themeBtn.title = label;
+  }
+  if (themeBtn) {
+    themeBtn.hidden = false;
+    syncThemeBtn();
+    themeBtn.addEventListener("click", function () {
+      var next = nowTheme() === "dark" ? "light" : "dark";
+      if (next === systemTheme()) {
+        delete root.dataset.theme;
+        try { localStorage.removeItem(THEME_KEY); } catch (e) {}
+      } else {
+        root.dataset.theme = next;
+        try { localStorage.setItem(THEME_KEY, next); } catch (e) {}
+      }
+      syncThemeBtn();
+    });
+    if (darkMq && darkMq.addEventListener) darkMq.addEventListener("change", syncThemeBtn);
+  }
 })();
 </script>
 </body>
